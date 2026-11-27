@@ -5,9 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import school_project.example.back.Entity.enums.EnrollmentStatus;
-import school_project.example.back.Entity.enums.Grau;
 
+/**
+ * Representa os dados de nota armazenados no banco e seus vínculos com os demais dados escolares.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

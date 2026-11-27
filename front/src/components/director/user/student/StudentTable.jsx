@@ -1,70 +1,58 @@
 // Busca e apresenta os alunos cadastrados para a gestão do diretor.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
-
-import { authFetch } from "../../../../Services/api";
+import { getStudentsPaginated, searchStudentsPaginated } from "../../../../Services/studentService";
 import DataTable from "../../DataTable";
 
 export default function StudentTable() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [totalElements, setTotalElements] = useState(0);
+  const [page, setPage] = useState(1); // 1-indexed para UI
+  const [pageSize, setPageSize] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("id");
+  const [sortDir, setSortDir] = useState("asc");
 
-  async function fetchStudents(signal) {
-    const response = await authFetch("/students", {
-      method: "GET",
-      signal,
-    });
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => null);
-      throw new Error(
-        data?.message || `Erro ao carregar alunos (${response.status}).`,
-      );
-    }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data)) {
-      throw new Error("A API não retornou uma lista de alunos.");
-    }
-
-    return data;
-  }
-
-  async function loadStudents(signal) {
+  const loadStudents = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      setStudents(await fetchStudents(signal));
-    } catch (err) {
-      if (!signal?.aborted) {
-        setError(err.message || "Erro ao carregar alunos.");
+      // Backend usa page 0-indexed, frontend usa 1-indexed
+      const backendPage = page - 1;
+
+      let data;
+      if (searchQuery.trim()) {
+        data = await searchStudentsPaginated(searchQuery.trim(), backendPage, pageSize, sortBy, sortDir);
+      } else {
+        data = await getStudentsPaginated(backendPage, pageSize, sortBy, sortDir);
       }
+
+      // Backend retorna Page { content, totalElements, totalPages, number, size }
+      if (data && data.content) {
+        setStudents(data.content);
+        setTotalElements(data.totalElements);
+      } else if (Array.isArray(data)) {
+        // Fallback para compatibilidade
+        setStudents(data);
+        setTotalElements(data.length);
+      } else {
+        throw new Error("Resposta da API inválida.");
+      }
+    } catch (err) {
+      setError(err.message || "Erro ao carregar alunos.");
+      setStudents([]);
+      setTotalElements(0);
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      setLoading(false);
     }
-  }
+  }, [page, pageSize, searchQuery, sortBy, sortDir]);
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    fetchStudents(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setStudents(data);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Erro ao carregar alunos.");
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, []);
+    loadStudents();
+  }, [loadStudents]);
 
   const columns = useMemo(
     () => [
@@ -92,12 +80,27 @@ export default function StudentTable() {
     [],
   );
 
+  const handleSearchChange = (query) => {
+    setSearchQuery(query);
+    setPage(1); // Reset para primeira página ao buscar
+  };
+
+  const handleSortChange = (key) => {
+    if (sortBy === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir("asc");
+    }
+    setPage(1);
+  };
+
   return (
     <div className="flex w-full max-w-5xl flex-col gap-4">
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={() => loadStudents()}
+          onClick={loadStudents}
           disabled={loading}
           className="
             flex cursor-pointer items-center gap-2
@@ -127,6 +130,16 @@ export default function StudentTable() {
         columns={columns}
         data={students}
         loading={loading}
+        serverPagination={true}
+        totalElements={totalElements}
+        page={page}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        onSearchChange={handleSearchChange}
+        onSortChange={handleSortChange}
+        sortBy={sortBy}
+        sortDir={sortDir}
       />
     </div>
   );

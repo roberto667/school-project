@@ -19,6 +19,9 @@ import school_project.example.back.Repository.DirectorRepository;
 import school_project.example.back.Repository.UserRepository;
 import school_project.example.back.Service.DirectorService;
 
+/**
+ * Implementa os casos de uso de diretor, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class DirectorServiceImpl implements DirectorService {

@@ -1,3 +1,4 @@
+// Cria turmas associando o ano letivo informado a um grau escolar existente.
 import { useEffect, useState } from "react";
 import { getSchoolGrades } from "../../../Services/schoolGradeService.js";
 import { createClassroom } from "../../../Services/classroomService.js";

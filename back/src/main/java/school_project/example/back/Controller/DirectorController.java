@@ -12,6 +12,9 @@ import school_project.example.back.DTO.users.Director.DirectorRequestDTO;
 import school_project.example.back.DTO.users.Director.DirectorResponseDTO;
 import school_project.example.back.Service.DirectorService;
 
+/**
+ * Expõe os endpoints HTTP de diretor e encaminha as operações à camada de serviço.
+ */
 @CrossOrigin("*")
 @RestController
 @RequestMapping("/api/directors")

@@ -12,6 +12,9 @@ import school_project.example.back.DTO.school.AcademicPeriod.AcademicPeriodReque
 import school_project.example.back.DTO.school.AcademicPeriod.AcademicPeriodResponseDTO;
 import school_project.example.back.Service.AcademicPeriodService;
 
+/**
+ * Expõe os endpoints HTTP de período acadêmico e encaminha as operações à camada de serviço.
+ */
 @RestController
 @RequestMapping("/api/academic-periods")
 @RequiredArgsConstructor
@@ -40,7 +43,7 @@ public class AcademicPeriodController {
     public ResponseEntity<List<AcademicPeriodResponseDTO>> getAll() {
 
         return ResponseEntity.ok(
-                periodService.getAllPeriods());
+                periodService.getAllPeriodsList());
     }
 
     @GetMapping("/number/{number}")

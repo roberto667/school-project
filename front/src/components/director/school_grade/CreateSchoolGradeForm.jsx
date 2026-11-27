@@ -1,3 +1,4 @@
+// Cadastra um grau escolar com nome, etapa e ano correspondentes.
 import { useState } from "react";
 
 import { createSchoolGrade } from "../../../Services/schoolGradeService.js";

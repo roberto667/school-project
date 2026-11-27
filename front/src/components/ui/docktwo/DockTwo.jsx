@@ -1,3 +1,4 @@
+// Componentes de dock com botões animados para menus de navegação compactos.
 import React from "react";
 import { motion } from "framer-motion";
 

@@ -2,6 +2,8 @@ package school_project.example.back.Service.impl;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,9 @@ import school_project.example.back.Repository.StudentRepository;
 import school_project.example.back.Repository.UserRepository;
 import school_project.example.back.Service.StudentService;
 
+/**
+ * Implementa os casos de uso de aluno, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class StudentServiceImpl implements StudentService {
@@ -95,10 +100,43 @@ public class StudentServiceImpl implements StudentService {
 
         @Override
         @Transactional(readOnly = true)
-        public List<StudentResponseDTO> getAllStudents() {
+        public StudentResponseDTO getStudentByUserEmail(String email) {
+
+                Student student = studentRepository
+                                .findByUser_Email(email)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Cadastro de aluno não encontrado para o usuário autenticado."));
+
+                return StudentMapper.mapToResponseDTO(student);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public Page<StudentResponseDTO> getAllStudents(Pageable pageable) {
 
                 return studentRepository
-                                .findByUserActiveTrue()
+                                .findByUserActiveTrue(pageable)
+                                .map(StudentMapper::mapToResponseDTO);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public Page<StudentResponseDTO> searchStudents(String search, Pageable pageable) {
+
+                String term = search == null ? "" : search.trim();
+
+                return studentRepository
+                                .findByUserActiveTrueAndUserFirstNameContainingIgnoreCaseOrUserLastNameContainingIgnoreCaseOrMatriculaContainingIgnoreCase(
+                                        term, term, term, pageable)
+                                .map(StudentMapper::mapToResponseDTO);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<StudentResponseDTO> getAllStudentsList() {
+
+                return studentRepository
+                                .findByUserActiveTrue(Pageable.unpaged())
                                 .stream()
                                 .map(StudentMapper::mapToResponseDTO)
                                 .toList();

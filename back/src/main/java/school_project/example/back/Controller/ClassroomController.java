@@ -2,6 +2,10 @@ package school_project.example.back.Controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,6 +16,9 @@ import school_project.example.back.DTO.school.Classroom.ClassroomRequestDTO;
 import school_project.example.back.DTO.school.Classroom.ClassroomResponseDTO;
 import school_project.example.back.Service.ClassroomService;
 
+/**
+ * Expõe os endpoints HTTP de turma e encaminha as operações à camada de serviço.
+ */
 @RestController
 @RequestMapping("/api/classrooms")
 @RequiredArgsConstructor
@@ -28,19 +35,63 @@ public class ClassroomController {
                 .body(classroomService.createClassroom(dto));
     }
 
+    // =========================
+    // GET TODOS (COM PAGINAÇÃO)
+    // =========================
+
+    @GetMapping
+    public ResponseEntity<Page<ClassroomResponseDTO>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+
+        Sort sort = sortDir.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return ResponseEntity.ok(classroomService.getAllClassrooms(pageable));
+    }
+
+    // =========================
+    // BUSCA COM PAGINAÇÃO
+    // =========================
+
+    @GetMapping("/search")
+    public ResponseEntity<Page<ClassroomResponseDTO>> search(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+
+        Sort sort = sortDir.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return ResponseEntity.ok(classroomService.searchClassrooms(q, pageable));
+    }
+
+    // =========================
+    // GET TODOS (SEM PAGINAÇÃO - PARA COMPATIBILIDADE)
+    // =========================
+
+    @GetMapping("/all")
+    public ResponseEntity<List<ClassroomResponseDTO>> getAllList() {
+
+        return ResponseEntity.ok(classroomService.getAllClassroomsList());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ClassroomResponseDTO> get(
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
                 classroomService.getClassroom(id));
-    }
-
-    @GetMapping
-    public ResponseEntity<List<ClassroomResponseDTO>> getAll() {
-
-        return ResponseEntity.ok(
-                classroomService.getAllClassrooms());
     }
 
     @GetMapping("/year/{academicYear}")
@@ -61,8 +112,8 @@ public class ClassroomController {
                         .getClassroomsBySchoolGrade(schoolGradeId));
     }
 
-    @GetMapping("/search")
-    public ResponseEntity<List<ClassroomResponseDTO>> search(
+    @GetMapping("/by-grade-year")
+    public ResponseEntity<List<ClassroomResponseDTO>> getByGradeAndYear(
             @RequestParam Long schoolGradeId,
             @RequestParam Integer academicYear) {
 

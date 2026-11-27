@@ -2,6 +2,8 @@ package school_project.example.back.Service.impl;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,9 @@ import school_project.example.back.Repository.ClassroomRepository;
 import school_project.example.back.Repository.SchoolGradeRepository;
 import school_project.example.back.Service.ClassroomService;
 
+/**
+ * Implementa os casos de uso de turma, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class ClassroomServiceImpl implements ClassroomService {
@@ -55,7 +60,33 @@ public class ClassroomServiceImpl implements ClassroomService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ClassroomResponseDTO> getAllClassrooms() {
+    public Page<ClassroomResponseDTO> getAllClassrooms(Pageable pageable) {
+
+        return classroomRepository
+                .findAll(pageable)
+                .map(ClassroomMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ClassroomResponseDTO> searchClassrooms(String search, Pageable pageable) {
+
+        String term = search == null ? "" : search.trim();
+        Long schoolGradeId = null;
+
+        // Tenta parsear schoolGradeId se for número
+        try {
+            schoolGradeId = Long.parseLong(term);
+        } catch (NumberFormatException ignored) {}
+
+        return classroomRepository
+                .findByNameContainingIgnoreCaseOrSchoolGradeId(term, schoolGradeId, pageable)
+                .map(ClassroomMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ClassroomResponseDTO> getAllClassroomsList() {
 
         return classroomRepository.findAll()
                 .stream()

@@ -1,3 +1,4 @@
+// Cria e anima personagens decorativos usados na tela de erro.
 import { useEffect, useRef } from "react";
 
 const stickFigures = [

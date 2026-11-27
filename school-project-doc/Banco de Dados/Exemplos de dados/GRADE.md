@@ -9,3 +9,5 @@
 | 3 | 1 | 2 | 1 | 9.0 | — |
 
 O DTO valida notas entre 0 e 10. `recovery_value` é opcional. As referências apontam para [[ENROLLMENT]], [[TEACHING ASSIGNMENT]] e [[ACADEMIC PERIOD]].
+
+Professor/diretor usam as rotas de consulta geral de notas conforme a autorização da API. O aluno consulta apenas as notas da própria matrícula em `GET /api/students/me/enrollments/{enrollmentId}/grades`; o backend confere a propriedade antes de retornar os dados.

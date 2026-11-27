@@ -2,6 +2,8 @@ package school_project.example.back.Service.impl;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import school_project.example.back.DTO.users.Teacher.TeacherRequestDTO;
 import school_project.example.back.DTO.users.Teacher.TeacherResponseDTO;
-import school_project.example.back.Entity.Student;
 import school_project.example.back.Entity.Teacher;
 import school_project.example.back.Entity.User;
 import school_project.example.back.Exception.DuplicateResourceException;
@@ -20,6 +21,9 @@ import school_project.example.back.Repository.TeacherRepository;
 import school_project.example.back.Repository.UserRepository;
 import school_project.example.back.Service.TeacherService;
 
+/**
+ * Implementa os casos de uso de professor, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class TeacherServiceImpl implements TeacherService {
@@ -92,9 +96,43 @@ public class TeacherServiceImpl implements TeacherService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TeacherResponseDTO> getAllTeachers() {
+    public TeacherResponseDTO getTeacherByUserId(Long userId) {
 
-        return teacherRepository.findByUserActiveTrue()
+        Teacher teacher = teacherRepository
+                .findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Cadastro de professor não encontrado."));
+
+        return TeacherMapper.mapToResponseDTO(teacher);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TeacherResponseDTO> getAllTeachers(Pageable pageable) {
+
+        return teacherRepository
+                .findByUserActiveTrue(pageable)
+                .map(TeacherMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TeacherResponseDTO> searchTeachers(String search, Pageable pageable) {
+
+        String term = search == null ? "" : search.trim();
+
+        return teacherRepository
+                .findByUserActiveTrueAndUserFirstNameContainingIgnoreCaseOrUserLastNameContainingIgnoreCaseOrMatriculaContainingIgnoreCase(
+                        term, term, term, pageable)
+                .map(TeacherMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeacherResponseDTO> getAllTeachersList() {
+
+        return teacherRepository
+                .findByUserActiveTrue(Pageable.unpaged())
                 .stream()
                 .map(TeacherMapper::mapToResponseDTO)
                 .toList();

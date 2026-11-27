@@ -1,0 +1,15 @@
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Java
+**/target/
+
+# React
+**/node_modules/
+**/dist/
+
+# IDE
+.idea/
+.vscode/

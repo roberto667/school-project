@@ -1,3 +1,4 @@
+// Renderiza o orbe visual do assistente com tamanho, cores e efeito de texto configuráveis.
 import "./siri-orb.css";
 import { TextEffect } from "../texteffect/TextEffect";
 export default function SiriOrb({

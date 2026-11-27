@@ -1,3 +1,4 @@
+// Apresenta a mensagem de erro com entrada gradual e ações de navegação.
 import { useEffect, useState } from "react";
 import { ArrowLeft, House } from "lucide-react";
 

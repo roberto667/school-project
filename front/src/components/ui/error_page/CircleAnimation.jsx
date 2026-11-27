@@ -1,3 +1,4 @@
+// Desenha círculos animados em canvas e controla o ciclo de animação do componente.
 import { useEffect, useRef } from "react";
 
 export default function CircleAnimation() {

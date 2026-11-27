@@ -7,6 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import school_project.example.back.Entity.enums.EnrollmentStatus;
 
+/**
+ * Representa os dados de matrícula armazenados no banco e seus vínculos com os demais dados escolares.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

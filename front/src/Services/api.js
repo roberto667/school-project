@@ -1,3 +1,4 @@
+// Centraliza login, requisições autenticadas e tratamento de erros HTTP do frontend.
 
 const API_URL = import.meta.env.VITE_API_URL;
 

@@ -1,3 +1,4 @@
+/* Aparência e animações do orbe; respeita a preferência por movimento reduzido. */
 @property --angle {
     syntax: "<angle>";
     inherits: false;

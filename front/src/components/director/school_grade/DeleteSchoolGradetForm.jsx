@@ -1,3 +1,4 @@
+// Apesar de estar nesta pasta, este formulário busca e exclui matérias pela API.
 import { useState } from "react";
 
 import {

@@ -6,6 +6,9 @@ import school_project.example.back.DTO.school.Attendance.AttendanceRequestDTO;
 import school_project.example.back.DTO.school.Attendance.AttendanceResponseDTO;
 import school_project.example.back.Entity.enums.AttendanceStatus;
 
+/**
+ * Define o contrato das operações de frequência, mantendo as regras de negócio independentes dos endpoints HTTP.
+ */
 public interface AttendanceService {
 
     AttendanceResponseDTO createAttendance(

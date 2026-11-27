@@ -1,3 +1,4 @@
+// Fornece efeitos de entrada animados para texto, com variantes por caractere, palavra ou linha.
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 

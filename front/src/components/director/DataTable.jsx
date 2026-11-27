@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+// Tabela reutilizável com busca, ordenação e paginação local ou controlada pela API.
+import { useMemo, useState, useEffect } from "react";
 import { Search, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 
 export default function DataTable({
@@ -6,15 +7,40 @@ export default function DataTable({
   columns,
   data = [],
   loading = false,
+  // Props para paginação server-side (opcionais)
+  serverPagination = false,
+  totalElements = 0,
+  page = 1,
+  pageSize = 10,
+  onPageChange,
+  onPageSizeChange,
+  onSearchChange,
+  onSortChange,
+  sortBy = "id",
+  sortDir = "asc",
 }) {
-  const [search, setSearch] = useState("");
-  const [sortKey, setSortKey] = useState(null);
-  const [sortDirection, setSortDirection] = useState("asc");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  // Estado local para paginação client-side (usado quando serverPagination=false)
+  const [localSearch, setLocalSearch] = useState("");
+  const [localSortKey, setLocalSortKey] = useState(null);
+  const [localSortDirection, setLocalSortDirection] = useState("asc");
+  const [localPage, setLocalPage] = useState(1);
+  const [localPageSize, setLocalPageSize] = useState(5);
 
+  // Usa estado server-side se habilitado, senão local
+  const search = serverPagination ? "" : localSearch;
+  const sortKey = serverPagination ? null : localSortKey;
+  const sortDirection = serverPagination ? "asc" : localSortDirection;
+  const currentPage = serverPagination ? page : localPage;
+  const currentPageSize = serverPagination ? pageSize : localPageSize;
+  const totalPages = serverPagination
+    ? Math.max(1, Math.ceil(totalElements / pageSize))
+    : Math.max(1, Math.ceil(filteredData.length / currentPageSize));
+
+  // Filtra e ordena localmente apenas se NÃO for server-side
   const filteredData = useMemo(() => {
-    const searchLower = search.toLowerCase();
+    if (serverPagination) return data; // Dados já vêm filtrados/ordenados do servidor
+
+    const searchLower = localSearch.toLowerCase();
 
     const filtered = data.filter((item) =>
       columns.some((column) => {
@@ -25,8 +51,11 @@ export default function DataTable({
       }),
     );
 
-    if (sortKey) {
-      const column = columns.find((column) => column.key === sortKey);
+    const effectiveSortKey = localSortKey;
+    const effectiveSortDirection = localSortDirection;
+
+    if (effectiveSortKey) {
+      const column = columns.find((column) => column.key === effectiveSortKey);
 
       if (column) {
         filtered.sort((a, b) => {
@@ -37,31 +66,67 @@ export default function DataTable({
             numeric: true,
           });
 
-          return sortDirection === "asc" ? result : -result;
+          return effectiveSortDirection === "asc" ? result : -result;
         });
       }
     }
 
     return filtered;
-  }, [data, columns, search, sortKey, sortDirection]);
+  }, [data, columns, localSearch, localSortKey, localSortDirection, serverPagination]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
-
-  const currentPage = Math.min(page, totalPages);
-
-  const paginatedData = filteredData.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  // Dados da página atual
+  const paginatedData = serverPagination
+    ? data
+    : filteredData.slice(
+        (currentPage - 1) * currentPageSize,
+        currentPage * currentPageSize,
+      );
 
   function handleSort(key) {
-    if (sortKey === key) {
-      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    if (serverPagination) {
+      onSortChange?.(key);
     } else {
-      setSortKey(key);
-      setSortDirection("asc");
+      if (localSortKey === key) {
+        setLocalSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+      } else {
+        setLocalSortKey(key);
+        setLocalSortDirection("asc");
+      }
     }
   }
+
+  function handleSearchChange(value) {
+    if (serverPagination) {
+      onSearchChange?.(value);
+    } else {
+      setLocalSearch(value);
+      setLocalPage(1);
+    }
+  }
+
+  function handlePageChange(newPage) {
+    if (serverPagination) {
+      onPageChange?.(newPage);
+    } else {
+      setLocalPage(newPage);
+    }
+  }
+
+  function handlePageSizeChange(newSize) {
+    if (serverPagination) {
+      onPageSizeChange?.(newSize);
+    } else {
+      setLocalPageSize(newSize);
+      setLocalPage(1);
+    }
+  }
+
+  // Reset local page when data changes (for client-side mode)
+  useEffect(() => {
+    if (!serverPagination) {
+      setLocalPage(1);
+    }
+  }, [data.length, serverPagination]);
 
   return (
     <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-lg">
@@ -69,7 +134,10 @@ export default function DataTable({
         <div>
           <h2 className="text-xl font-semibold text-gray-800">{title}</h2>
           <p className="text-sm text-gray-500">
-            {filteredData.length} registro(s) encontrado(s)
+            {serverPagination
+              ? `${totalElements} registro(s) total`
+              : `${filteredData.length} registro(s) encontrado(s)`
+            }
           </p>
         </div>
 
@@ -81,13 +149,11 @@ export default function DataTable({
 
           <input
             type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            value={serverPagination ? "" : localSearch}
+            onChange={(e) => handleSearchChange(e.target.value)}
             placeholder="Pesquisar..."
             className="w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 text-gray-900 outline-none focus:border-blue-500"
+            disabled={serverPagination && !onSearchChange}
           />
         </div>
       </div>
@@ -105,6 +171,7 @@ export default function DataTable({
                     type="button"
                     onClick={() => handleSort(column.key)}
                     className="flex cursor-pointer items-center gap-2"
+                    disabled={serverPagination && !onSortChange}
                   >
                     {column.header}
                     <ArrowUpDown size={14} />
@@ -156,12 +223,10 @@ export default function DataTable({
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <select
-          value={pageSize}
-          onChange={(e) => {
-            setPageSize(Number(e.target.value));
-            setPage(1);
-          }}
+          value={currentPageSize}
+          onChange={(e) => handlePageSizeChange(Number(e.target.value))}
           className="rounded-lg border border-gray-300 p-2 text-sm text-gray-700"
+          disabled={serverPagination && !onPageSizeChange}
         >
           <option value={5}>5 por página</option>
           <option value={10}>10 por página</option>
@@ -171,8 +236,8 @@ export default function DataTable({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            disabled={currentPage === 1}
-            onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+            disabled={currentPage === 1 || (serverPagination && !onPageChange)}
+            onClick={() => handlePageChange(currentPage - 1)}
             className="rounded-lg border border-gray-300 p-2 disabled:opacity-40"
           >
             <ChevronLeft size={18} />
@@ -184,8 +249,8 @@ export default function DataTable({
 
           <button
             type="button"
-            disabled={currentPage === totalPages}
-            onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+            disabled={currentPage === totalPages || (serverPagination && !onPageChange)}
+            onClick={() => handlePageChange(currentPage + 1)}
             className="rounded-lg border border-gray-300 p-2 disabled:opacity-40"
           >
             <ChevronRight size={18} />

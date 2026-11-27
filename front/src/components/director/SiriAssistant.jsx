@@ -1,3 +1,4 @@
+// Controla o painel de ajuda da área do diretor e suas opções de navegação.
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 

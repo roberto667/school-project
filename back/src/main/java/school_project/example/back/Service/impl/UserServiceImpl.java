@@ -15,6 +15,9 @@ import school_project.example.back.Mapper.UserMapper;
 import school_project.example.back.Repository.UserRepository;
 import school_project.example.back.Service.UserService;
 
+/**
+ * Implementa os casos de uso de usuário, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {

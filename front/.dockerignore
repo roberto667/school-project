@@ -1,0 +1,6 @@
+# Evita enviar dependências, build anterior e configurações locais ao contexto Docker.
+node_modules
+dist
+.git
+.env
+.env.*

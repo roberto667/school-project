@@ -1,3 +1,4 @@
+// Organiza as ferramentas de gestão do diretor e alterna entre os módulos administrativos.
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -14,42 +15,65 @@ import {
   Plus,
   Pen,
   Delete,
+  ClipboardList,
+  Calendar,
 } from "lucide-react";
 
-// Coordena as telas e operações administrativas disponíveis ao diretor.
+// Autenticação
 import { useAuth } from "../../context/useAuth";
 
+// Componentes de interface
 import SiriAssistant from "../../components/director/SiriAssistant";
 import { Dock } from "../../components/ui/docktwo/DockTwo";
-
 import DirectorHeader from "../../components/director/DirectorHeader";
 import ManagementArea from "../../components/director/ManagementArea";
 
+// Alunos
 import CreateStudentForm from "../../components/director/user/student/CreateStudentForm";
 import UpdateStudentForm from "../../components/director/user/student/UpdateStudentForm";
+import StudentTable from "../../components/director/user/student/StudentTable";
 
+// Professores
 import CreateTeacherForm from "../../components/director/user/teacher/CreateTeacherForm";
 import UpdateTeacherForm from "../../components/director/user/teacher/UpdateTeacherForm";
+import TeacherTable from "../../components/director/user/teacher/TeacherTable";
 
+// Exclusão
 import DeleteForm from "../../components/director/user/DeleteForm";
 
+// Matérias
 import CreateSubjectForm from "../../components/director/subject/CreateSubjectForm";
 import UpdateSubjectForm from "../../components/director/subject/UpdateSubjectForm";
 import DeleteSubjectForm from "../../components/director/subject/DeleteSubjectForm";
 import SubjectTable from "../../components/director/subject/SubjectTable";
-import StudentTable from "../../components/director/user/student/StudentTable";
-import TeacherTable from "../../components/director/user/teacher/TeacherTable";
+
+// Graus escolares
 import SchoolGradeTable from "../../components/director/school_grade/SchoolGradeTable.jsx";
 import CreateSchoolGradeForm from "../../components/director/school_grade/CreateSchoolGradeForm.jsx";
+
+// Turmas
 import ClassroomTable from "../../components/director/classroom/ClassroomTable.jsx";
 import CreateClassroomForm from "../../components/director/classroom/CreateClassroomForm.jsx";
+
+// Matrículas
+import EnrollmentTable from "../../components/director/enrollment/EnrollmentTable";
+import CreateEnrollmentForm from "../../components/director/enrollment/CreateEnrollmentForm";
+import FirstEnrollmentForm from "../../components/director/enrollment/FirstEnrollmentForm";
+
+// Atribuições de Ensino (Professor → Turma → Matéria)
+import TeachingAssignmentTable from "../../components/director/teaching_assignment/TeachingAssignmentTable";
+import CreateTeachingAssignmentForm from "../../components/director/teaching_assignment/CreateTeachingAssignmentForm";
+
+// Períodos Acadêmicos
+import AcademicPeriodTable from "../../components/director/academic_period/AcademicPeriodTable";
+import CreateAcademicPeriodForm from "../../components/director/academic_period/CreateAcademicPeriodForm";
 
 export default function DirectorPage() {
   const { auth, signOut } = useAuth();
 
   const [activeAction, setActiveAction] = useState(null);
   const [selectedAction, setSelectedAction] = useState("list");
-  const [feedback, setFeedback] = useState("");
+  const [feedback, setFeedback] = useState(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   function openAction(action) {
@@ -68,6 +92,45 @@ export default function DirectorPage() {
     setFeedback("");
     setSelectedAction(action);
   }
+
+  // =========================
+  // DOCK DE ATRIBUIÇÕES DE ENSINO
+  // =========================
+
+  const teachingAssignmentDockItems = [
+    {
+      icon: List,
+      label: "Listar",
+      onClick: () => selectAction("list"),
+    },
+    {
+      icon: Plus,
+      label: "Alocar professor",
+      onClick: () => selectAction("create"),
+    },
+  ];
+
+  // =========================
+  // DOCK DE MATRÍCULAS
+  // =========================
+
+  const enrollmentDockItems = [
+    {
+      icon: List,
+      label: "Listar",
+      onClick: () => selectAction("list"),
+    },
+    {
+      icon: Plus,
+      label: "Alocar aluno",
+      onClick: () => selectAction("create"),
+    },
+    {
+      icon: UserPlus,
+      label: "Primeira matrícula",
+      onClick: () => selectAction("first"),
+    },
+  ];
 
   // =========================
   // DOCK CRUD
@@ -96,6 +159,10 @@ export default function DirectorPage() {
     },
   ];
 
+  // =========================
+  // DOCK DE MATÉRIAS
+  // =========================
+
   const subjectDockItems = [
     {
       icon: List,
@@ -118,28 +185,55 @@ export default function DirectorPage() {
       onClick: () => selectAction("delete"),
     },
   ];
+
+  // =========================
+  // DOCK DE GRAUS ESCOLARES
+  // =========================
+
   const schoolGradeDockItems = [
     {
-      title: "Listar",
       icon: List,
-      onClick: () => setSelectedAction("list"),
+      label: "Listar",
+      onClick: () => selectAction("list"),
     },
     {
-      title: "Adicionar",
       icon: Plus,
-      onClick: () => setSelectedAction("create"),
+      label: "Adicionar",
+      onClick: () => selectAction("create"),
     },
   ];
+
+  // =========================
+  // DOCK DE TURMAS
+  // =========================
+
   const classroomDockItems = [
     {
-      title: "Listar",
       icon: List,
-      onClick: () => setSelectedAction("list"),
+      label: "Listar",
+      onClick: () => selectAction("list"),
     },
     {
-      title: "Adicionar",
       icon: Plus,
-      onClick: () => setSelectedAction("create"),
+      label: "Adicionar",
+      onClick: () => selectAction("create"),
+    },
+  ];
+
+  // =========================
+  // DOCK DE PERÍODOS ACADÊMICOS
+  // =========================
+
+  const academicPeriodDockItems = [
+    {
+      icon: List,
+      label: "Listar",
+      onClick: () => selectAction("list"),
+    },
+    {
+      icon: Plus,
+      label: "Adicionar",
+      onClick: () => selectAction("create"),
     },
   ];
 
@@ -169,9 +263,24 @@ export default function DirectorPage() {
       onClick: () => openAction("schoolGrade"),
     },
     {
-      label: "Turmas",
       icon: School,
+      label: "Turmas",
       onClick: () => openAction("classroom"),
+    },
+    {
+      icon: ClipboardList,
+      label: "Matrículas",
+      onClick: () => openAction("enrollment"),
+    },
+    {
+      icon: UserPen,
+      label: "Atribuições",
+      onClick: () => openAction("teachingAssignment"),
+    },
+    {
+      icon: Calendar,
+      label: "Períodos",
+      onClick: () => openAction("academicPeriod"),
     },
     {
       icon: LogOut,
@@ -191,9 +300,15 @@ export default function DirectorPage() {
         ? schoolGradeDockItems
         : activeAction === "classroom"
           ? classroomDockItems
-          : activeAction
-            ? crudDockItems
-            : mainDockItems;
+          : activeAction === "enrollment"
+            ? enrollmentDockItems
+            : activeAction === "teachingAssignment"
+              ? teachingAssignmentDockItems
+              : activeAction === "academicPeriod"
+                ? academicPeriodDockItems
+                : activeAction
+                  ? crudDockItems
+                  : mainDockItems;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -229,6 +344,7 @@ export default function DirectorPage() {
         "
       >
         <AnimatePresence mode="wait">
+          {/* PÁGINA INICIAL */}
           {!activeAction && (
             <motion.div
               key="home"
@@ -296,7 +412,8 @@ export default function DirectorPage() {
             />
           )}
         </AnimatePresence>
-        {/* ANO ESCOLAR */}
+
+        {/* GRAUS ESCOLARES */}
         {activeAction === "schoolGrade" && (
           <ManagementArea
             key="schoolGrade"
@@ -308,6 +425,7 @@ export default function DirectorPage() {
             setFeedback={setFeedback}
           />
         )}
+
         {/* TURMAS */}
         {activeAction === "classroom" && (
           <ManagementArea
@@ -321,12 +439,59 @@ export default function DirectorPage() {
           />
         )}
 
+        {/* MATRÍCULAS */}
+        {activeAction === "enrollment" &&
+          (selectedAction === "first" ? (
+            <div className="w-full flex justify-center">
+              <FirstEnrollmentForm setFeedback={setFeedback} />
+            </div>
+          ) : (
+            <ManagementArea
+              key="enrollment"
+              title="Matrículas"
+              dockItems={[]}
+              selectedAction={selectedAction}
+              ListComponent={EnrollmentTable}
+              CreateForm={CreateEnrollmentForm}
+              setFeedback={setFeedback}
+            />
+          ))}
+
+        {/* ATRIBUIÇÕES DE ENSINO */}
+        {activeAction === "teachingAssignment" && (
+          <ManagementArea
+            key="teachingAssignment"
+            title="Atribuições de Ensino"
+            dockItems={[]}
+            selectedAction={selectedAction}
+            ListComponent={TeachingAssignmentTable}
+            CreateForm={CreateTeachingAssignmentForm}
+            setFeedback={setFeedback}
+          />
+        )}
+
+        {/* PERÍODOS ACADÊMICOS */}
+        {activeAction === "academicPeriod" && (
+          <ManagementArea
+            key="academicPeriod"
+            title="Períodos Acadêmicos"
+            dockItems={[]}
+            selectedAction={selectedAction}
+            ListComponent={AcademicPeriodTable}
+            CreateForm={CreateAcademicPeriodForm}
+            setFeedback={setFeedback}
+          />
+        )}
+
+        {/* FEEDBACK */}
         {feedback && (
-          <p className="mt-4 text-center font-semibold">{feedback}</p>
+          <p className="mt-4 text-center font-semibold">
+            {typeof feedback === "string" ? feedback : feedback.message}
+          </p>
         )}
       </main>
 
-      {/* FOOTER FIXADO NA BASE DO LAYOUT */}
+      {/* FOOTER */}
       <AnimatePresence>
         {!assistantOpen && (
           <motion.footer

@@ -9,6 +9,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import school_project.example.back.Entity.enums.AttendanceStatus;
 
+/**
+ * Representa os dados de frequência armazenados no banco e seus vínculos com os demais dados escolares.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

@@ -14,6 +14,9 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
+/**
+ * Gera e valida tokens JWT; a chave de assinatura deve vir da configuração externa, não do código-fonte.
+ */
 @Service
 public class JwtService {
 

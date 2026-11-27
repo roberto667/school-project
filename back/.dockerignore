@@ -1,0 +1,7 @@
+# Mantém artefatos locais, metadados do Git e arquivos de ambiente fora do contexto Docker.
+target/
+.git/
+.idea/
+*.iml
+.env
+.env.*

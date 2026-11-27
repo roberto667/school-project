@@ -2,8 +2,9 @@ package school_project.example.back.Repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import school_project.example.back.Entity.Classroom;
 
@@ -11,7 +12,6 @@ import school_project.example.back.Entity.Classroom;
  * Repositório para acesso às turmas da escola.
  * Permite localizar turmas por ano letivo e nível escolar.
  */
-@Repository
 public interface ClassroomRepository
         extends JpaRepository<Classroom, Long> {
 
@@ -22,6 +22,11 @@ public interface ClassroomRepository
     List<Classroom> findBySchoolGradeIdAndAcademicYear(
             Long schoolGradeId,
             Integer academicYear);
+
+    Page<Classroom> findAll(Pageable pageable);
+
+    Page<Classroom> findByNameContainingIgnoreCaseOrSchoolGradeId(
+            String name, Long schoolGradeId, Pageable pageable);
 
     boolean existsByNameIgnoreCaseAndSchoolGradeIdAndAcademicYear(
             String name,

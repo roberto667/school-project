@@ -11,6 +11,9 @@ import school_project.example.back.DTO.users.User.UserResponseDTO;
 import school_project.example.back.DTO.users.User.UserUpdateDTO;
 import school_project.example.back.Service.UserService;
 
+/**
+ * Expõe os endpoints HTTP de usuário e encaminha as operações à camada de serviço.
+ */
 @CrossOrigin("*")
 @RestController
 @RequestMapping("/api/users")

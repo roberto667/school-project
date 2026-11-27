@@ -2,6 +2,8 @@ package school_project.example.back.Service.impl;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,9 @@ import school_project.example.back.Mapper.SchoolGradeMapper;
 import school_project.example.back.Repository.SchoolGradeRepository;
 import school_project.example.back.Service.SchoolGradeService;
 
+/**
+ * Implementa os casos de uso de grau escolar, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class SchoolGradeServiceImpl implements SchoolGradeService {
@@ -66,7 +71,39 @@ public class SchoolGradeServiceImpl implements SchoolGradeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SchoolGradeResponseDTO> getAllSchoolGrades() {
+    public Page<SchoolGradeResponseDTO> getAllSchoolGrades(Pageable pageable) {
+
+        return schoolGradeRepository
+                .findAll(pageable)
+                .map(SchoolGradeMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<SchoolGradeResponseDTO> searchSchoolGrades(String search, Pageable pageable) {
+
+        String term = search == null ? "" : search.trim();
+        Grau grau = null;
+        Integer ano = null;
+
+        // Tenta parsear se for número (para buscar por ano)
+        try {
+            ano = Integer.parseInt(term);
+        } catch (NumberFormatException ignored) {}
+
+        // Tenta parsear como enum (para buscar por grau)
+        try {
+            grau = Grau.valueOf(term.toUpperCase());
+        } catch (IllegalArgumentException ignored) {}
+
+        return schoolGradeRepository
+                .findByGrauOrAnoContaining(grau, ano, pageable)
+                .map(SchoolGradeMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SchoolGradeResponseDTO> getAllSchoolGradesList() {
 
         return schoolGradeRepository.findAll()
                 .stream()

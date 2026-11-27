@@ -32,6 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 ### variables ###
+# Valores locais de configuração podem conter segredos; mantenha-os fora do Git.
 .env
 school_project_model_db.brM3
 .env.*

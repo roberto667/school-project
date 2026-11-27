@@ -2,6 +2,10 @@ package school_project.example.back.Controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,85 +14,155 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import school_project.example.back.DTO.school.Enrollment.EnrollmentRequestDTO;
 import school_project.example.back.DTO.school.Enrollment.EnrollmentResponseDTO;
+import school_project.example.back.DTO.users.Student.StudentResponseDTO;
 import school_project.example.back.Entity.enums.EnrollmentStatus;
 import school_project.example.back.Service.EnrollmentService;
 
+/**
+ * Expõe os endpoints HTTP de matrícula e encaminha as operações à camada de serviço.
+ */
 @RestController
 @RequestMapping("/api/enrollments")
 @RequiredArgsConstructor
 public class EnrollmentController {
 
-    private final EnrollmentService enrollmentService;
+        private final EnrollmentService enrollmentService;
 
-    @PostMapping
-    public ResponseEntity<EnrollmentResponseDTO> create(
-            @Valid @RequestBody EnrollmentRequestDTO dto) {
+        @PostMapping
+        public ResponseEntity<EnrollmentResponseDTO> create(
+                        @Valid @RequestBody EnrollmentRequestDTO dto) {
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(enrollmentService.createEnrollment(dto));
-    }
+                return ResponseEntity
+                                .status(HttpStatus.CREATED)
+                                .body(enrollmentService.createEnrollment(dto));
+        }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<EnrollmentResponseDTO> get(
-            @PathVariable Long id) {
+        // =========================
+        // GET TODOS (COM PAGINAÇÃO)
+        // =========================
 
-        return ResponseEntity.ok(
-                enrollmentService.getEnrollment(id));
-    }
+        @GetMapping
+        public ResponseEntity<Page<EnrollmentResponseDTO>> getAll(
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "10") int size,
+                        @RequestParam(defaultValue = "id") String sortBy,
+                        @RequestParam(defaultValue = "asc") String sortDir) {
 
-    @GetMapping
-    public ResponseEntity<List<EnrollmentResponseDTO>> getAll() {
+                Sort sort = sortDir.equalsIgnoreCase("desc")
+                                ? Sort.by(sortBy).descending()
+                                : Sort.by(sortBy).ascending();
 
-        return ResponseEntity.ok(
-                enrollmentService.getAllEnrollments());
-    }
+                Pageable pageable = PageRequest.of(page, size, sort);
 
-    @GetMapping("/student/{studentId}")
-    public ResponseEntity<List<EnrollmentResponseDTO>> getByStudent(
-            @PathVariable Long studentId) {
+                return ResponseEntity.ok(enrollmentService.getAllEnrollments(pageable));
+        }
 
-        return ResponseEntity.ok(
-                enrollmentService
-                        .getEnrollmentsByStudent(studentId));
-    }
+        // =========================
+        // BUSCA COM PAGINAÇÃO
+        // =========================
 
-    @GetMapping("/classroom/{classroomId}")
-    public ResponseEntity<List<EnrollmentResponseDTO>> getByClassroom(
-            @PathVariable Long classroomId) {
+        @GetMapping("/search")
+        public ResponseEntity<Page<EnrollmentResponseDTO>> search(
+                        @RequestParam(required = false) String q,
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "10") int size,
+                        @RequestParam(defaultValue = "id") String sortBy,
+                        @RequestParam(defaultValue = "asc") String sortDir) {
 
-        return ResponseEntity.ok(
-                enrollmentService
-                        .getEnrollmentsByClassroom(classroomId));
-    }
+                Sort sort = sortDir.equalsIgnoreCase("desc")
+                                ? Sort.by(sortBy).descending()
+                                : Sort.by(sortBy).ascending();
 
-    @GetMapping("/student/{studentId}/status/{status}")
-    public ResponseEntity<List<EnrollmentResponseDTO>> getByStudentAndStatus(
-            @PathVariable Long studentId,
-            @PathVariable EnrollmentStatus status) {
+                Pageable pageable = PageRequest.of(page, size, sort);
 
-        return ResponseEntity.ok(
-                enrollmentService
-                        .getEnrollmentsByStudentAndStatus(
-                                studentId,
-                                status));
-    }
+                return ResponseEntity.ok(enrollmentService.searchEnrollments(q, pageable));
+        }
 
-    @PutMapping("/{id}/status")
-    public ResponseEntity<EnrollmentResponseDTO> updateStatus(
-            @PathVariable Long id,
-            @RequestParam EnrollmentStatus status) {
+        // =========================
+        // GET TODOS (SEM PAGINAÇÃO - PARA COMPATIBILIDADE)
+        // =========================
 
-        return ResponseEntity.ok(
-                enrollmentService.updateStatus(id, status));
-    }
+        @GetMapping("/all")
+        public ResponseEntity<List<EnrollmentResponseDTO>> getAllList() {
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
-            @PathVariable Long id) {
+                return ResponseEntity.ok(enrollmentService.getAllEnrollmentsList());
+        }
 
-        enrollmentService.deleteEnrollment(id);
+        @GetMapping("/{id}")
+        public ResponseEntity<EnrollmentResponseDTO> get(
+                        @PathVariable Long id) {
 
-        return ResponseEntity.noContent().build();
-    }
+                return ResponseEntity.ok(
+                                enrollmentService.getEnrollment(id));
+        }
+
+        @GetMapping("/student/{studentId}")
+        public ResponseEntity<List<EnrollmentResponseDTO>> getByStudent(
+                        @PathVariable Long studentId) {
+
+                return ResponseEntity.ok(
+                                enrollmentService.getEnrollmentsByStudent(studentId));
+        }
+
+        @GetMapping("/classroom/{classroomId}")
+        public ResponseEntity<List<EnrollmentResponseDTO>> getByClassroom(
+                        @PathVariable Long classroomId) {
+
+                return ResponseEntity.ok(
+                                enrollmentService.getEnrollmentsByClassroom(classroomId));
+        }
+
+        @GetMapping("/student/{studentId}/status/{status}")
+        public ResponseEntity<List<EnrollmentResponseDTO>> getByStudentAndStatus(
+                        @PathVariable Long studentId,
+                        @PathVariable EnrollmentStatus status) {
+
+                return ResponseEntity.ok(
+                                enrollmentService.getEnrollmentsByStudentAndStatus(
+                                                studentId,
+                                                status));
+        }
+
+        // Alterar aluno, turma e status.
+        @PutMapping("/{id}")
+        public ResponseEntity<EnrollmentResponseDTO> update(
+                        @PathVariable Long id,
+                        @Valid @RequestBody EnrollmentRequestDTO dto) {
+
+                return ResponseEntity.ok(
+                                enrollmentService.updateEnrollment(id, dto));
+        }
+
+        // Alterar somente o status.
+        @PutMapping("/{id}/status")
+        public ResponseEntity<EnrollmentResponseDTO> updateStatus(
+                        @PathVariable Long id,
+                        @RequestParam EnrollmentStatus status) {
+
+                return ResponseEntity.ok(
+                                enrollmentService.updateStatus(id, status));
+        }
+
+        @DeleteMapping("/{id}")
+        public ResponseEntity<Void> delete(
+                        @PathVariable Long id) {
+
+                enrollmentService.deleteEnrollment(id);
+
+                return ResponseEntity.noContent().build();
+        }
+
+        @GetMapping("/eligible")
+        public ResponseEntity<List<EnrollmentResponseDTO>> getEligibleStudents(
+                        @RequestParam Long classroomId) {
+
+                return ResponseEntity.ok(
+                                enrollmentService.getEligibleStudents(classroomId));
+        }
+
+        @GetMapping("/without-history")
+        public ResponseEntity<List<StudentResponseDTO>> getStudentsWithoutEnrollments() {
+                return ResponseEntity.ok(
+                                enrollmentService.getStudentsWithoutEnrollments());
+        }
 }

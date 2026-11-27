@@ -1,3 +1,4 @@
+// Cria uma matéria após remover espaços excedentes do nome informado.
 import { useState } from "react";
 import { createSubject } from "../../../Services/subjectService";
 import { formStyle, inputStyle, labelStyle, buttonStyle } from "../formStyle";

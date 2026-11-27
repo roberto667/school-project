@@ -1,81 +1,94 @@
 # Como funciona o projeto
 
-## Visão geral
+## 1. Arquitetura em poucas palavras
 
-O **School Project** é uma aplicação escolar dividida em dois projetos:
+O **School Project** é um sistema web de gestão escolar. O navegador apresenta a interface React; a API Spring Boot autentica usuários, valida regras e consulta o PostgreSQL.
 
-| Parte | Tecnologia | Responsabilidade |
+| Componente | Tecnologia | Responsabilidade |
 |---|---|---|
-| `front/` | React, Vite, React Router | Interface web, navegação, sessão no navegador e chamadas à API |
-| `back/` | Java 21, Spring Boot, Spring MVC, Spring Security, Spring Data JPA | API REST, regras de negócio, autorização, persistência e autenticação JWT |
-| Banco | PostgreSQL em execução normal | Persistência relacional configurada por variáveis de ambiente |
+| `front/` | React 19, Vite, React Router | Telas, navegação, estado de sessão e chamadas HTTP |
+| `back/` | Java 21, Spring Boot, Spring MVC/Security/Data JPA | API REST, regras de negócio, segurança e persistência |
+| Banco | PostgreSQL 17 (Compose) | Armazenamento relacional persistente |
+| `school-project-doc/` | Markdown/Obsidian | Guias de produto e aprendizagem |
 
-O frontend chama o backend por HTTP. A URL-base é definida por `VITE_API_URL`; a configuração local atual usa `http://localhost:8080/api`.
+Durante desenvolvimento local separado, `VITE_API_URL` aponta para `http://localhost:8080/api`. No Compose, o frontend usa `/api` e Nginx encaminha essas chamadas ao container `backend`.
 
-## Fluxo principal
+## 2. Perfis e o que cada pessoa faz
 
-1. A pessoa envia e-mail e senha pela tela de login.
-2. O frontend envia `POST /api/auth/login`.
-3. O backend autentica a conta, identifica o perfil associado e devolve token JWT, dados básicos do usuário e papel (`DIRECTOR`, `TEACHER` ou `STUDENT`).
-4. O frontend guarda a resposta em `localStorage` sob a chave `auth` e redireciona para a área correspondente.
-5. As chamadas protegidas incluem `Authorization: Bearer <token>`.
-6. O filtro JWT valida o token; as regras Spring Security verificam o papel necessário; os serviços consultam ou alteram entidades via repositórios JPA.
-7. O frontend apresenta os dados ou uma mensagem de erro.
+| Perfil | Funcionalidades na interface |
+|---|---|
+| **Diretor** | Gerencia alunos e professores (cadastro, edição, listagem e ativação/desativação); matérias, graus escolares, turmas, matrículas, atribuições professor/turma/disciplina e períodos acadêmicos; pesquisa e paginação estão disponíveis nas tabelas implementadas. |
+| **Professor** | Vê suas atribuições, escolhe turma/disciplina, consulta alunos ativos, lança ou atualiza nota e recuperação por período, registra presença (presente, ausente ou justificada) por data. |
+| **Aluno** | Vê o próprio perfil/matrícula, histórico e situação das matrículas, boletim por disciplina/período e registros/resumo de frequência. |
 
-## Módulos do domínio
+Login, saída e proteção de rotas por papel também estão disponíveis. Avisos/comunicados não têm módulo implementado. A matriz HTTP efetiva está em [[Guia do Backend]] e é aplicada pelo backend, não apenas pelas telas.
 
-- **Identidade e perfis:** usuário, aluno, professor e diretor.
-- **Organização escolar:** grau escolar, turma e disciplina.
-- **Vínculos acadêmicos:** matrícula de aluno em turma e atribuição de professor/turma/disciplina.
-- **Acompanhamento acadêmico:** períodos acadêmicos, notas e presença.
+## 3. Como o login e uma requisição funcionam
 
-Consulte [[Comandos Java Spring]] e [[Diagrama do Banco]] para as relações. Atualmente `AcademicPeriod` contém nome e número, mas não possui vínculo de ano letivo no modelo Java.
+1. A tela manda e-mail e senha para `POST /api/auth/login`.
+2. Spring Security valida a senha (BCrypt), identifica o perfil e devolve JWT, dados básicos do usuário e papel `DIRECTOR`, `TEACHER` ou `STUDENT`.
+3. O contexto React mantém a sessão no `localStorage` (chave `auth`) e direciona para `/director`, `/teacher` ou `/student`.
+4. Os serviços frontend fazem `fetch` à API; chamadas privadas incluem `Authorization: Bearer <token>`.
+5. O filtro JWT valida o token e `SecurityConfig` confere o papel/permissão para a rota.
+6. Controllers validam o formato dos dados; services aplicam regras; repositories usam JPA para acessar o PostgreSQL.
+7. DTOs mapeados voltam como JSON; a interface apresenta carregamento, resultado ou erro.
 
-## O que já existe na interface
+`PrivateRoute` melhora a navegação, mas não é uma fronteira de segurança: a autorização decisiva fica na API. As rotas `/api/students/me/...` resolvem o aluno pela sessão e conferem que a matrícula consultada pertence a ele.
 
-- Login e proteção de rotas por papel.
-- Área do diretor com telas administrativas para alunos, professores, disciplinas, graus escolares e turmas.
-- Páginas de aluno e professor ainda são telas iniciais simples com saudação e saída; não apresentam notas, presenças ou matrículas.
-- Existem endpoints de backend para notas, presenças, matrículas e atribuições de ensino, mas eles não estão integrados às páginas de aluno/professor no frontend atual.
+## 4. Domínio escolar
 
-As telas da interface não substituem a autorização da API. A segurança real é aplicada no backend.
+- **Identidade:** User e perfis Student, Teacher, Director.
+- **Estrutura escolar:** SchoolGrade, Classroom e Subject.
+- **Relações:** Enrollment e TeachingAssignment.
+- **Resultados:** AcademicPeriod, Grade e Attendance.
 
-## Estrutura do repositório
+Uma turma pertence a um grau escolar e tem ano letivo. Uma matrícula liga aluno e turma; uma atribuição liga professor, turma e disciplina. Nota e presença ligam a matrícula à atribuição; a nota também referencia um período. `AcademicPeriod` guarda nome e número, sem vínculo próprio com ano letivo. Veja [[Comandos Java Spring]], [[Diagrama do Banco]] e [[Exemplos de Dados]].
+
+## 5. Como o repositório está organizado
 
 ```text
 back/
-  src/main/java/.../Controller/   Endpoints HTTP
-  src/main/java/.../DTO/          Contratos de entrada e saída
-  src/main/java/.../Entity/       Entidades JPA e enums
-  src/main/java/.../Mapper/       Conversão entre entidades e DTOs
-  src/main/java/.../Repository/   Persistência e consultas
-  src/main/java/.../Security/     JWT, autenticação, autorização e CORS
-  src/main/java/.../Service/      Regras de negócio
-  src/main/resources/             Configuração da aplicação
-  src/test/                       Testes
+  src/main/java/.../Controller/   rotas HTTP e status
+  src/main/java/.../DTO/          formatos JSON e validações
+  src/main/java/.../Entity/       entidades JPA e enums
+  src/main/java/.../Mapper/       conversão Entity ↔ DTO
+  src/main/java/.../Repository/   consultas/persistência
+  src/main/java/.../Service/      interfaces e regras de negócio
+  src/main/java/.../Security/     JWT, papéis, CORS e filtros
+  src/main/java/.../Exception/    erros de domínio e resposta HTTP
+  src/main/resources/             propriedades da API
+  src/test/                       testes
 front/
-  src/Services/                   Cliente HTTP e serviços de API
-  src/context/                    Estado de autenticação
-  src/components/                 Componentes reutilizáveis
-  src/pages/                      Telas e áreas por perfil
-  .env                            Configuração local do Vite
-school-project-doc/               Este vault do Obsidian
+  src/Services/                   cliente HTTP por recurso
+  src/context/                    sessão autenticada
+  src/components/                 componentes e formulários
+  src/pages/                      Login, Diretor, Professor, Aluno
+  public/                          arquivos estáticos
+  Dockerfile, nginx.conf           build e servidor/proxy
+docker-compose.yml                banco + API + frontend para desenvolvimento local
+.env.example                      modelo sem segredos; copiar para .env local
+school-project-doc/               estes guias
 ```
 
-## Executar e validar
+## 6. Caminho para criar um projeto futuro
 
-Veja os passos completos em [[Guia do Backend]] e [[Guia do Frontend]]. Em resumo:
+Use este projeto como referência, mas comece com requisitos e um vertical slice pequeno (um fluxo completo, por exemplo, cadastro e listagem de uma disciplina).
 
-- Backend: `cd back` e `.\mvnw.cmd spring-boot:run`.
-- Testes backend: `cd back` e `.\mvnw.cmd test`.
-- Frontend: `cd front`, `npm install` (primeira vez) e `npm run dev`.
-- Verificações frontend: `npm run lint` e `npm run build`.
+1. **Defina o problema e os perfis.** Escreva o que cada usuário pode ver e alterar; marque o que não será feito.
+2. **Desenhe os dados.** Identifique entidades, campos, chaves e relações; desenhe o ERD antes de escrever tabelas. Separe dados de domínio de dados de login.
+3. **Crie o backend.** Inicialize Spring Boot com Web, Validation, Security, JPA, driver do banco e testes. Faça Entity → DTO de entrada/saída → Repository → Service → Controller.
+4. **Implemente autenticação e autorização.** Proteja cada método HTTP, valide propriedade dos registros e teste acesso permitido e negado. Nunca dependa somente do frontend.
+5. **Implemente e teste um endpoint.** Primeiro validação/regra no service; depois controller HTTP. Use teste de unidade ou integração para sucesso, entrada inválida e falta de permissão.
+6. **Crie o frontend.** Inicialize React/Vite; organize páginas, componentes, contexto de sessão e serviços HTTP. Construa uma tela com estados de carregamento, vazio, sucesso e erro.
+7. **Integre.** Configure origem da API e CORS. Teste login e o percurso completo no navegador com perfis diferentes.
+8. **Prepare a execução.** Separe configuração local de produção; use variáveis de ambiente e `.gitignore`; faça Dockerfiles e Compose; mantenha banco persistente e backups.
+9. **Valide antes de publicar.** Rode testes, lint e builds, escaneie dependências, revise autorização/secrets/CORS, teste HTTPS e faça smoke tests em ambiente publicado.
+10. **Atualize a documentação.** Registre arquitetura, comandos, configuração sem valores secretos, endpoints, matriz de acesso e comportamento esperado.
 
-O backend precisa das variáveis de banco e JWT para execução normal. Os testes usam perfil isolado com H2 em memória.
+As etapas específicas de frontend, backend, banco e Docker estão em [[Guia do Frontend]], [[Guia do Backend]], [[Diagrama do Banco]] e [[Comandos Java Spring]].
 
-## Convenções importantes
+## 7. Executar e validar neste projeto
 
-- Os endpoints usam o prefixo `/api`.
-- As propriedades de request/response seguem os DTOs Java; por exemplo, séries usam `grau` e `ano`, enquanto turmas usam `name`, `schoolGradeId` e `academicYear`.
-- Senhas não devem ser documentadas com valores reais nem armazenadas em texto puro.
-- Os exemplos em [[Exemplos de Dados]] são fictícios e servem para explicar relações, não são dados de acesso.
+No Windows, dentro do projeto: backend `Set-Location back; .\mvnw.cmd test`; frontend `Set-Location front; npm run lint; npm run build`. Para o modo completo em Docker, siga [[Bem-vindo]]: crie `.env` a partir do template e rode `docker compose up --build`. Não rode `docker compose down -v` se precisar preservar o banco.
+
+O teste existente do backend valida inicialização do contexto; ele não substitui testes HTTP de autorização. A integração das áreas de aluno/professor deve ser confirmada no navegador com contas de teste.

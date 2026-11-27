@@ -1,3 +1,4 @@
+// Envolve formulários com uma animação de entrada sem alterar seu conteúdo.
 import { motion } from "framer-motion";
 
 export default function AnimatedForm({ children }) {

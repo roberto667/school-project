@@ -1,14 +1,14 @@
 package school_project.example.back.Entity;
 
-import java.util.List;
-
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import school_project.example.back.Entity.enums.Grau;
 
+/**
+ * Representa os dados de aluno armazenados no banco e seus vínculos com os demais dados escolares.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

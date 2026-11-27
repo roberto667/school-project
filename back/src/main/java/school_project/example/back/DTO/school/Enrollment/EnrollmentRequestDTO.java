@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import school_project.example.back.Entity.enums.EnrollmentStatus;
 
 @Getter
 @Setter
@@ -14,10 +15,12 @@ import lombok.Setter;
 public class EnrollmentRequestDTO {
 
     // Identificador do aluno que será matriculado.
-    @NotNull(message = "Aluno é obrigatório")
+    @NotNull(message = "O aluno é obrigatório")
     private Long studentId;
 
-    // Identificador da turma em que o aluno será matriculado.
-    @NotNull(message = "Turma é obrigatória")
+    @NotNull(message = "A turma é obrigatória")
     private Long classroomId;
+
+    @NotNull(message = "O status é obrigatório")
+    private EnrollmentStatus status;
 }

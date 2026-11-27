@@ -2,6 +2,10 @@ package school_project.example.back.Controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,6 +16,9 @@ import school_project.example.back.DTO.school.TeachingAssignment.TeachingAssignm
 import school_project.example.back.DTO.school.TeachingAssignment.TeachingAssignmentResponseDTO;
 import school_project.example.back.Service.TeachingAssignmentService;
 
+/**
+ * Expõe os endpoints HTTP de atribuição de ensino e encaminha as operações à camada de serviço.
+ */
 @RestController
 @RequestMapping("/api/teaching-assignments")
 @RequiredArgsConstructor
@@ -28,19 +35,63 @@ public class TeachingAssignmentController {
                 .body(assignmentService.createAssignment(dto));
     }
 
+    // =========================
+    // GET TODOS (COM PAGINAÇÃO)
+    // =========================
+
+    @GetMapping
+    public ResponseEntity<Page<TeachingAssignmentResponseDTO>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+
+        Sort sort = sortDir.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return ResponseEntity.ok(assignmentService.getAllAssignments(pageable));
+    }
+
+    // =========================
+    // BUSCA COM PAGINAÇÃO
+    // =========================
+
+    @GetMapping("/search")
+    public ResponseEntity<Page<TeachingAssignmentResponseDTO>> search(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+
+        Sort sort = sortDir.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return ResponseEntity.ok(assignmentService.searchAssignments(q, pageable));
+    }
+
+    // =========================
+    // GET TODOS (SEM PAGINAÇÃO - PARA COMPATIBILIDADE)
+    // =========================
+
+    @GetMapping("/all")
+    public ResponseEntity<List<TeachingAssignmentResponseDTO>> getAllList() {
+
+        return ResponseEntity.ok(assignmentService.getAllAssignmentsList());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<TeachingAssignmentResponseDTO> get(
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
                 assignmentService.getAssignment(id));
-    }
-
-    @GetMapping
-    public ResponseEntity<List<TeachingAssignmentResponseDTO>> getAll() {
-
-        return ResponseEntity.ok(
-                assignmentService.getAllAssignments());
     }
 
     @GetMapping("/teacher/{teacherId}")
@@ -65,6 +116,15 @@ public class TeachingAssignmentController {
         return ResponseEntity.ok(
                 assignmentService
                         .getAssignmentsBySubject(subjectId));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<TeachingAssignmentResponseDTO> update(
+            @PathVariable Long id,
+            @Valid @RequestBody TeachingAssignmentRequestDTO dto) {
+
+        return ResponseEntity.ok(
+                assignmentService.updateAssignment(id, dto));
     }
 
     @DeleteMapping("/{id}")

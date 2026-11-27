@@ -1,3 +1,4 @@
+// Reúne estilos compartilhados para manter formulários de gestão consistentes.
 export const formStyle = {
   display: "flex",
   width: "100%",

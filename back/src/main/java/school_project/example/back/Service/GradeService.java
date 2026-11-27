@@ -5,6 +5,9 @@ import java.util.List;
 import school_project.example.back.DTO.school.Grade.GradeRequestDTO;
 import school_project.example.back.DTO.school.Grade.GradeResponseDTO;
 
+/**
+ * Define o contrato das operações de nota, mantendo as regras de negócio independentes dos endpoints HTTP.
+ */
 public interface GradeService {
 
     GradeResponseDTO createGrade(

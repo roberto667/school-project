@@ -6,6 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Define os dados de atualização de usuário aceitos pela API, separados do modelo persistido.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

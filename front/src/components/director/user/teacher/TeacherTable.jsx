@@ -1,71 +1,55 @@
 // Busca e apresenta os professores cadastrados para a gestão do diretor.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
-
-import { authFetch } from "../../../../Services/api";
+import { getTeachersPaginated, searchTeachersPaginated } from "../../../../Services/teacherService";
 import DataTable from "../../DataTable";
 
 export default function TeacherTable() {
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [totalElements, setTotalElements] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("id");
+  const [sortDir, setSortDir] = useState("asc");
 
-  async function fetchTeachers(signal) {
-    const response = await authFetch("/teachers", {
-      method: "GET",
-      signal,
-    });
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => null);
-      throw new Error(
-        data?.message ||
-          `Erro ao carregar professores (${response.status}).`,
-      );
-    }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data)) {
-      throw new Error("A API não retornou uma lista de professores.");
-    }
-
-    return data;
-  }
-
-  async function loadTeachers(signal) {
+  const loadTeachers = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      setTeachers(await fetchTeachers(signal));
-    } catch (err) {
-      if (!signal?.aborted) {
-        setError(err.message || "Erro ao carregar professores.");
+      const backendPage = page - 1;
+
+      let data;
+      if (searchQuery.trim()) {
+        data = await searchTeachersPaginated(searchQuery.trim(), backendPage, pageSize, sortBy, sortDir);
+      } else {
+        data = await getTeachersPaginated(backendPage, pageSize, sortBy, sortDir);
       }
+
+      if (data && data.content) {
+        setTeachers(data.content);
+        setTotalElements(data.totalElements);
+      } else if (Array.isArray(data)) {
+        setTeachers(data);
+        setTotalElements(data.length);
+      } else {
+        throw new Error("Resposta da API inválida.");
+      }
+    } catch (err) {
+      setError(err.message || "Erro ao carregar professores.");
+      setTeachers([]);
+      setTotalElements(0);
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      setLoading(false);
     }
-  }
+  }, [page, pageSize, searchQuery, sortBy, sortDir]);
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    fetchTeachers(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setTeachers(data);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Erro ao carregar professores.");
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, []);
+    loadTeachers();
+  }, [loadTeachers]);
 
   const columns = useMemo(
     () => [
@@ -93,12 +77,27 @@ export default function TeacherTable() {
     [],
   );
 
+  const handleSearchChange = (query) => {
+    setSearchQuery(query);
+    setPage(1);
+  };
+
+  const handleSortChange = (key) => {
+    if (sortBy === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir("asc");
+    }
+    setPage(1);
+  };
+
   return (
     <div className="flex w-full max-w-5xl flex-col gap-4">
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={() => loadTeachers()}
+          onClick={loadTeachers}
           disabled={loading}
           className="
             flex cursor-pointer items-center gap-2
@@ -128,6 +127,16 @@ export default function TeacherTable() {
         columns={columns}
         data={teachers}
         loading={loading}
+        serverPagination={true}
+        totalElements={totalElements}
+        page={page}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        onSearchChange={handleSearchChange}
+        onSortChange={handleSortChange}
+        sortBy={sortBy}
+        sortDir={sortDir}
       />
     </div>
   );

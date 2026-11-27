@@ -9,6 +9,9 @@ import school_project.example.back.DTO.Login.LoginRequestDTO;
 import school_project.example.back.DTO.Login.LoginResponseDTO;
 import school_project.example.back.Service.AuthService;
 
+/**
+ * Expõe os endpoints HTTP de autenticação e encaminha as operações à camada de serviço.
+ */
 @CrossOrigin("*")
 @RestController
 @RequestMapping("/api/auth")

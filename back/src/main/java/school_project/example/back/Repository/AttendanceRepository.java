@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import school_project.example.back.Entity.Attendance;
 import school_project.example.back.Entity.enums.AttendanceStatus;
@@ -14,7 +13,6 @@ import school_project.example.back.Entity.enums.AttendanceStatus;
  * Repositório para acesso às frequências dos alunos.
  * Permite consultar presenças por matrícula, disciplina e status.
  */
-@Repository
 public interface AttendanceRepository
         extends JpaRepository<Attendance, Long> {
 

@@ -1,6 +1,9 @@
+// Busca um professor pela matrícula, preenche o formulário e envia as alterações.
 import { useState } from "react";
-import { authFetch } from "../../../../Services/api";
-
+import {
+  getTeacherByMatricula,
+  updateTeacherByMatricula,
+} from "../../../../Services/teacherService";
 import {
   formStyle,
   inputStyle,
@@ -30,17 +33,7 @@ export default function UpdateTeacherForm({ onDone }) {
     onDone("");
 
     try {
-      const response = await authFetch(
-        `/teachers/matricula/${encodeURIComponent(matricula)}`,
-      );
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => null);
-
-        throw new Error(err?.message || "Professor não encontrado");
-      }
-
-      const professor = await response.json();
+      const professor = await getTeacherByMatricula(matricula);
 
       setForm({
         matricula: professor.matricula,
@@ -67,7 +60,6 @@ export default function UpdateTeacherForm({ onDone }) {
       [name]: value,
     }));
   }
-
   async function handleSubmit(e) {
     e.preventDefault();
 
@@ -77,32 +69,13 @@ export default function UpdateTeacherForm({ onDone }) {
     onDone("");
 
     try {
-      const response = await authFetch(
-        `/teachers/matricula/${encodeURIComponent(matriculaBusca.trim())}`,
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            matricula: form.matricula,
-            user: {
-              firstName: form.firstName,
-              lastName: form.lastName,
-              email: form.email,
-
-              // Senha vazia: mantém a atual
-              // se o backend tratar null dessa forma.
-              password: form.password.trim() ? form.password : null,
-            },
-          }),
-        },
-      );
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => null);
-
-        throw new Error(err?.message || "Erro ao atualizar professor");
-      }
-
-      const updated = await response.json();
+      const updated = await updateTeacherByMatricula(matriculaBusca.trim(), {
+        matricula: form.matricula,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        password: form.password.trim() ? form.password : null,
+      });
 
       setMatriculaBusca(updated.matricula);
 

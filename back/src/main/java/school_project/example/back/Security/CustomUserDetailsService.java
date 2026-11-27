@@ -14,6 +14,9 @@ import lombok.RequiredArgsConstructor;
 import school_project.example.back.Entity.User;
 import school_project.example.back.Repository.UserRepository;
 
+/**
+ * Carrega a conta e as permissões do usuário para o processo de autenticação do Spring Security.
+ */
 @Service
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {

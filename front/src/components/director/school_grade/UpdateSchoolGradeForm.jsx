@@ -1,3 +1,4 @@
+// Apesar de estar nesta pasta, este formulário localiza e atualiza matérias pela API.
 import { useState } from "react";
 
 import {

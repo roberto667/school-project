@@ -2,6 +2,8 @@ package school_project.example.back.Service.impl;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +18,9 @@ import school_project.example.back.Mapper.AcademicPeriodMapper;
 import school_project.example.back.Repository.AcademicPeriodRepository;
 import school_project.example.back.Service.AcademicPeriodService;
 
+/**
+ * Implementa os casos de uso de período acadêmico, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class AcademicPeriodServiceImpl
@@ -61,7 +66,33 @@ public class AcademicPeriodServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public List<AcademicPeriodResponseDTO> getAllPeriods() {
+    public Page<AcademicPeriodResponseDTO> getAllPeriods(Pageable pageable) {
+
+        return periodRepository
+                .findAll(pageable)
+                .map(AcademicPeriodMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AcademicPeriodResponseDTO> searchPeriods(String search, Pageable pageable) {
+
+        String term = search == null ? "" : search.trim();
+        Integer number = null;
+
+        // Tenta parsear número se for dígito
+        try {
+            number = Integer.parseInt(term);
+        } catch (NumberFormatException ignored) {}
+
+        return periodRepository
+                .findByNameContainingIgnoreCaseOrNumberContaining(term, number, pageable)
+                .map(AcademicPeriodMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AcademicPeriodResponseDTO> getAllPeriodsList() {
 
         return periodRepository.findAll()
                 .stream()

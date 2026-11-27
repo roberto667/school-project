@@ -1,6 +1,6 @@
+// Mantém o formulário e a validação de dados usados para cadastrar professores.
 import { useState } from "react";
-import { authFetch } from "../../../../Services/api";
-
+import { createTeacher } from "../../../../Services/teacherService";
 import {
   formStyle,
   inputStyle,
@@ -38,24 +38,13 @@ export default function CreateTeacherForm({ onDone }) {
     onDone("");
 
     try {
-      const response = await authFetch("/teachers", {
-        method: "POST",
-        body: JSON.stringify({
-          matricula: form.matricula,
-          user: {
-            firstName: form.firstName,
-            lastName: form.lastName,
-            email: form.email,
-            password: form.password,
-          },
-        }),
+      await createTeacher({
+        matricula: form.matricula,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        password: form.password,
       });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => null);
-
-        throw new Error(err?.message || "Erro ao criar professor");
-      }
 
       setForm({ ...initialForm });
 

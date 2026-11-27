@@ -1,169 +1,155 @@
 # Guia do Backend
 
-## Tecnologias
+Este guia explica a API Spring Boot, como executá-la e como desenvolver um recurso novo. Para entender o caminho de cada chamada em mais detalhe, leia [[Como funciona o processo do Java Spring]].
 
-- Java 21.
-- Spring Boot 4.0.6.
-- Spring MVC, Spring Security, Spring Data JPA e Bean Validation.
-- PostgreSQL em execução normal.
-- JWT com JJWT 0.12.6.
-- H2 em memória nos testes.
+## 1. Tecnologias e responsabilidades
 
-O manifesto de dependências e plugins é `back/pom.xml`.
+- Java 21 e Spring Boot 4.
+- Spring MVC recebe HTTP; Spring Security autentica e autoriza.
+- Spring Data JPA consulta entidades PostgreSQL.
+- Bean Validation verifica DTOs.
+- JWT mantém a autenticação stateless; senhas de conta são codificadas com BCrypt.
+- H2 em memória é usado no perfil de testes.
 
-## Executar localmente
+## 2. Iniciar em modo local no Windows
 
-Configure as variáveis no terminal antes de iniciar a aplicação. Não coloque credenciais reais no Git nem neste vault.
-
-| Variável | Uso |
-|---|---|
-| `DB_URL` | URL JDBC do PostgreSQL, por exemplo `jdbc:postgresql://localhost:5432/school_project` |
-| `DB_USERNAME` | Usuário do banco |
-| `DB_PASSWORD` | Senha do banco |
-| `JWT_SECRET` | Segredo forte usado para assinar tokens |
-| `JWT_EXPIRATION` | Validade do token em milissegundos; padrão `86400000` |
-| `CORS_ALLOWED_ORIGINS` | Origens permitidas separadas por vírgula; padrão `http://localhost:5173` |
-
-Exemplo PowerShell, com valores apenas ilustrativos:
+Requisitos: JDK 21 e um PostgreSQL acessível. No PowerShell:
 
 ```powershell
-$env:DB_URL = "jdbc:postgresql://localhost:5432/school_project"
-$env:DB_USERNAME = "seu_usuario"
-$env:DB_PASSWORD = "sua_senha"
-$env:JWT_SECRET = "substitua-por-um-segredo-forte"
-$env:CORS_ALLOWED_ORIGINS = "http://localhost:5173"
-.\mvnw.cmd spring-boot:run
-```
-
-As propriedades correspondentes ficam em `back/src/main/resources/application.properties`. O Hibernate está configurado com `ddl-auto=update`; para ambientes compartilhados ou produção, alterações de schema devem ser controladas e revisadas, não tratadas como substituto de migrações.
-
-### Testes
-
-```powershell
+Set-Location .\back
 .\mvnw.cmd test
 ```
 
-O perfil `test` usa H2 em memória em `back/src/test/resources/application-test.properties`; ele valida a inicialização do contexto sem depender de um PostgreSQL local. Isso não substitui testes de integração com PostgreSQL.
+O wrapper Maven (`mvnw.cmd`) baixa/usa a versão declarada pelo projeto e `test` compila e executa testes. Para iniciar a API, configure `back/.env` local (o aplicativo importa `.env` do diretório de execução) ou defina as variáveis no processo, e então execute:
 
-## Organização em camadas
+```powershell
+.\mvnw.cmd spring-boot:run
+```
 
-1. **Controller:** mapeia HTTP, valida DTOs com `@Valid` e retorna códigos/status.
-2. **DTO:** define o JSON aceito ou devolvido, sem expor diretamente a entidade.
-3. **Service:** aplica validações e regras de negócio.
-4. **Repository:** consulta e persiste entidades com Spring Data JPA.
-5. **Entity:** representa o modelo persistido.
-6. **Mapper:** converte entre DTOs e entidades.
-7. **Exception:** contém erros de domínio e o tratamento HTTP global.
-8. **Security:** valida JWT, autentica contas e autoriza por papel.
+O servidor Spring escuta na porta 8080. O frontend local deve usar `http://localhost:8080/api` e o CORS deve permitir `http://localhost:5173`.
 
-Fluxo resumido:
+Variáveis necessárias:
+
+| Variável | Uso |
+|---|---|
+| `DB_URL` | URL JDBC, por exemplo `jdbc:postgresql://localhost:5432/school` |
+| `DB_USERNAME` | Usuário PostgreSQL |
+| `DB_PASSWORD` | Senha PostgreSQL; sem fallback inseguro |
+| `JWT_SECRET` | Segredo forte e privado para assinar tokens |
+| `JWT_EXPIRATION` | Validade do token em milissegundos; padrão `86400000` |
+| `CORS_ALLOWED_ORIGINS` | Origens exatas separadas por vírgula; padrão local `http://localhost:5173` |
+
+Nunca cole valores reais nesta documentação, em commits, em issues ou no frontend. Arquivos locais `.env` devem estar ignorados pelo Git. Consulte [[Bem-vindo]] para configurar o modo Docker.
+
+## 3. Testes, build e configuração de banco
+
+```powershell
+.\mvnw.cmd test
+.\mvnw.cmd clean package
+```
+
+O teste existente valida inicialização do contexto e usa H2; não prova sozinho o contrato HTTP, a segurança por papel ou compatibilidade completa com PostgreSQL. Adicione testes focados para regras novas e execute também um fluxo integrado quando a mudança afetar banco/API.
+
+`spring.jpa.hibernate.ddl-auto=update` permite que Hibernate atualize o schema local automaticamente. Em produção, mudanças de schema devem ser explícitas, revisadas e migradas com processo controlado; não confie em `update` como ferramenta de migração.
+
+## 4. Camadas e fluxo de dados
 
 ```text
-HTTP → Controller → DTO/validação → Service → Repository → Entity/DB
-                    ← Mapper/Response DTO ←
+HTTP → Security/JWT → Controller → DTO/@Valid → Service
+                                              ↓
+Cliente ← HTTP/JSON ← Response DTO ← Mapper ← Entity ← Repository → PostgreSQL
 ```
 
-## Autenticação e autorização
+| Camada | Responsabilidade |
+|---|---|
+| `Controller/` | Contratos HTTP, parâmetros e status |
+| `DTO/` | Formatos JSON de entrada/saída e validação declarativa |
+| `Service/`, `Service/impl/` | Regras de negócio, autorização de domínio e transações |
+| `Repository/` | Consultas e persistência JPA |
+| `Entity/` | Modelo relacional |
+| `Mapper/` | Conversão Entity ↔ DTO |
+| `Security/` | JWT, papéis, filtros e CORS |
+| `Exception/` | Exceções de domínio e respostas HTTP consistentes |
 
-- `POST /api/auth/login` é público.
-- Após autenticação, a resposta contém `token`, `user` e `role`.
-- Chamadas protegidas devem enviar `Authorization: Bearer <token>`.
-- O backend usa sessões stateless e valida o JWT pelo filtro de segurança.
-- Leituras de dados escolares (GET) são permitidas aos papéis indicados abaixo; operações de escrita seguem regras específicas por módulo.
-- CORS aceita a origem definida por `CORS_ALLOWED_ORIGINS`. Em produção, defina explicitamente os domínios do frontend.
-- A verificação de rota no React melhora a experiência, mas não substitui a autorização no backend.
+Use DTOs em vez de expor entidades diretamente; isso controla os campos aceitos/devolvidos e evita expor a senha.
 
-### Matriz de permissões implementada
+## 5. Como criar um novo recurso
 
-| Recurso | GET | Escrita |
+Exemplo de futura entidade `Notice` (aviso), que ainda não está implementada:
+
+1. **Requisito e acesso:** escreva quem cria, lê, edita e remove avisos; defina o que um aluno pode ver.
+2. **Modelo:** crie a entidade JPA e decida campos, chaves, relações, unicidade e regras de exclusão; atualize [[Diagrama do Banco]].
+3. **DTOs:** crie request/response e valide campos com Jakarta Validation, por exemplo `@NotBlank`, `@Size` e limites de data.
+4. **Repository:** adicione consultas necessárias em vez de carregar tudo sem necessidade.
+5. **Service:** implemente regras e transação; confirme que os IDs de relações realmente pertencem ao usuário/turma permitida.
+6. **Mapper:** mapeie explicitamente entradas/saídas; nunca copie senha ou campos internos para response.
+7. **Controller:** mapeie métodos HTTP, valide request com `@Valid` e retorne códigos apropriados (`201`, `200`, `204`, `404`, `409`, `400`).
+8. **Security:** acrescente matchers específicos antes do `.anyRequest().authenticated()`. Teste 401, 403, acesso permitido e tentativa de acessar objeto de outra pessoa.
+9. **Testes:** cubra regra de negócio, validação, resultado e falha de autorização.
+10. **Frontend e docs:** implemente service/página, valide lint/build e atualize as páginas de usuário e esta documentação.
+
+Evite aceitar `userId` fornecido pelo navegador para decidir o dono do registro. Use a identidade do `Principal`/JWT e compare a posse no backend.
+
+## 6. Autenticação, autorização e funcionalidades por perfil
+
+`POST /api/auth/login` é público. Senha é validada pelo `PasswordEncoder` BCrypt; uma resposta bem-sucedida contém `token`, `user` e `role`. Requests autenticados usam `Authorization: Bearer <token>`.
+
+### Ações que aparecem nas páginas
+
+| Perfil | O que pode fazer na aplicação |
+|---|---|
+| **Diretor** | Criar, listar, editar e desativar/reativar contas de alunos e professores; manter matérias, graus escolares, turmas, matrículas, atribuições professor/turma/disciplina e períodos acadêmicos. As tabelas implementadas oferecem busca/paginação e ações inline conforme o recurso. |
+| **Professor** | Consultar atribuições e alunos ativos das turmas, criar/atualizar nota e recuperação por período, registrar/atualizar presença por aluno e data. |
+| **Aluno** | Consultar o próprio perfil, matrículas/histórico, notas/recuperação e presença/frequência. Não pode editar dados acadêmicos. |
+
+### Matriz de autorização no backend
+
+Esta tabela descreve `SecurityConfig`; a proteção de interface React não altera estas regras.
+
+| Rotas | GET | Escrita |
 |---|---|---|
-| `/api/auth/**` | — | Público para autenticação |
+| `/api/auth/**` | Login público conforme controller | Login público |
 | `/api/users/**`, `/api/directors/**` | Diretor | Diretor |
-| `/api/students/**`, `/api/teachers/**` | Aluno, professor, diretor | Diretor |
-| `/api/subjects/**`, `/api/school-grades/**`, `/api/classrooms/**` | Aluno, professor, diretor | Diretor |
-| `/api/enrollments/**`, `/api/teaching-assignments/**`, `/api/academic-periods/**` | Aluno, professor, diretor | Diretor |
-| `/api/grades/**`, `/api/attendances/**` | Aluno, professor, diretor | Professor |
-| Outras rotas | Usuário autenticado | Usuário autenticado, salvo regra mais específica |
+| `/api/students/me`, `/api/students/me/**` | Aluno; matrícula/nota/presença são verificadas contra a identidade da sessão | Não há escrita de aluno nestas rotas |
+| `/api/students/**` fora de `/me/**` | Professor e diretor | Diretor |
+| `/api/teachers/**` | Aluno, professor e diretor | Diretor |
+| `/api/subjects/**`, `/api/school-grades/**`, `/api/classrooms/**` | Aluno, professor e diretor | Diretor |
+| `/api/enrollments/**` | Professor e diretor; aluno usa `/api/students/me/enrollments` | Diretor |
+| `/api/teaching-assignments/**`, `/api/academic-periods/**` | Aluno, professor e diretor | Diretor |
+| `/api/grades/**`, `/api/attendances/**` | Professor e diretor; aluno usa subrotas `/api/students/me/enrollments/{id}/...` | Professor |
+| Demais rotas | Usuário autenticado, exceto regra mais específica | Usuário autenticado, exceto regra mais específica |
 
-Confira `SecurityConfig.java` antes de depender dessa matriz: alterações de segurança devem ser feitas no backend e refletidas nesta documentação.
+### Limitação de autorização por vínculo — corrigir antes de produção
 
-## API REST
+As regras atuais restringem notas e presenças pelo papel, mas não aplicam autorização por atribuição para cada professor. A tela do professor só carrega as atribuições dele, porém um usuário com papel `TEACHER` pode chamar diretamente rotas gerais de `/api/grades/**` e `/api/attendances/**`; os services validam coerência de turma e duplicidade, mas não verificam de forma consistente se `teachingAssignment.teacher` pertence ao `Principal` autenticado. Os GET gerais também não limitam os resultados às atribuições do professor. Portanto, a interface filtra o que aparece, mas a API ainda precisa de verificações de propriedade e testes 403 antes de publicação.
 
-Todos os recursos abaixo usam o prefixo `/api`. Salvo login, é necessário token. Campos de entrada estão descritos nos DTOs correspondentes.
+Há também GETs por papel sem filtro por vínculo em outros cadastros (por exemplo, consulta de professores/turmas). Confirme quais campos são apropriados para aluno/professor e restrinja as respostas se necessário.
 
-### Login
+## 7. Endpoints usados pelas interfaces
 
-| Método | Rota | Uso |
-|---|---|---|
-| POST | `/auth/login` | Recebe `email` e `password`; retorna token, usuário e papel |
+Todos os recursos têm prefixo `/api`.
 
-### Usuários e perfis
-
-| Base | Rotas disponíveis |
+| Recurso | Operações relevantes |
 |---|---|
-| `/users` | `GET /`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` |
-| `/directors` | `POST /`, `GET /`, `GET /{id}`, `GET /matricula/{matricula}`, `PUT /{id}`, `PUT /matricula/{matricula}`, `DELETE /{id}`, `DELETE /matricula/{matricula}` |
-| `/students` | `POST /`, `GET /`, `GET /{id}`, `GET /matricula/{matricula}`, `PUT /{id}`, `PUT /matricula/{matricula}`, `PATCH /{id}/deactivate`, `PATCH /matricula/{matricula}/deactivate`, `PATCH /matricula/{matricula}/activate` |
-| `/teachers` | `POST /`, `GET /`, `GET /{id}`, `GET /matricula/{matricula}`, `PUT /{id}`, `PUT /matricula/{matricula}`, `PATCH /{id}/deactivate`, `PATCH /matricula/{matricula}/deactivate`, `PATCH /matricula/{matricula}/activate` |
+| Autenticação | `POST /auth/login` |
+| Aluno atual | `GET /students/me`, `GET /students/me/enrollments`, `GET /students/me/enrollments/{enrollmentId}/grades`, `GET /students/me/enrollments/{enrollmentId}/attendances` |
+| Matrículas | `/enrollments`: criar, listar/pesquisar, consultar por aluno/turma, elegíveis, atualizar/status e excluir (conforme papel) |
+| Atribuições | `/teaching-assignments`: criar, listar/pesquisar, consultar por professor/turma/disciplina, atualizar e excluir |
+| Períodos | `/academic-periods`: criar, listar, consultar por id/número, atualizar e excluir |
+| Notas | `/grades`: criar, consultar por matrícula/atribuição, atualizar e excluir |
+| Presença | `/attendances`: criar, consultar por matrícula/atribuição, contar por status, atualizar e excluir |
+| Cadastros | `/students`, `/teachers`, `/subjects`, `/school-grades`, `/classrooms`, `/users`, `/directors` |
 
-Perfis de aluno e professor são criados com um objeto `user` aninhado, além da matrícula do perfil.
+Controllers e DTOs são a fonte exata de parâmetros, filtros e status. Páginas de professor/aluno usam apenas rotas que correspondem às telas; não presuma que cada endpoint administrativo é exposto na UI.
 
-### Organização acadêmica
+## 8. Erros, CORS e operação em Docker
 
-| Base | Rotas disponíveis |
-|---|---|
-| `/subjects` | `POST /`, `GET /`, `GET /{id}`, `GET /name/{nome}`, `PUT /{id}`, `DELETE /{id}` |
-| `/school-grades` | `POST /`, `GET /`, `GET /{id}`, `GET /search?grau=...&ano=...`, `PUT /{id}`, `DELETE /{id}` |
-| `/classrooms` | `POST /`, `GET /`, `GET /{id}`, `GET /year/{academicYear}`, `GET /school-grade/{schoolGradeId}`, `GET /search?schoolGradeId=...&academicYear=...`, `PUT /{id}`, `DELETE /{id}` |
-| `/academic-periods` | `POST /`, `GET /`, `GET /{id}`, `GET /number/{number}`, `PUT /{id}`, `DELETE /{id}` |
+- `GlobalExceptionHandler` converte erros de domínio para respostas HTTP; acesso negado deve ser 403, validação inválida 400, recurso inexistente 404 e conflito 409.
+- CORS usa `CORS_ALLOWED_ORIGINS`. Liste somente origens necessárias e exatas. Não use `*` com credenciais.
+- Compose recebe `POSTGRES_PASSWORD` e `JWT_SECRET` do `.env` na raiz. PostgreSQL/backend ficam internos; frontend publica `127.0.0.1:80`.
+- Para executar: `docker compose config --quiet`, depois `docker compose up --build`; abra `http://localhost`.
+- Os dados persistem no volume `postgres_data`. `docker compose down` preserva o volume; `docker compose down -v` o apaga.
+- Em banco que já possui volume, mudar `POSTGRES_PASSWORD` em `.env` não muda a senha interna de PostgreSQL. Use alteração de role controlada; nunca apague o volume como atalho.
+- O Compose não configura TLS. Para publicação, use proxy/ingress HTTPS e atualize CORS para a origem pública exata.
 
-### Matrículas e atribuições
-
-| Base | Rotas disponíveis |
-|---|---|
-| `/enrollments` | `POST /`, `GET /`, `GET /{id}`, `GET /student/{studentId}`, `GET /classroom/{classroomId}`, `GET /student/{studentId}/status/{status}`, `PUT /{id}/status`, `DELETE /{id}` |
-| `/teaching-assignments` | `POST /`, `GET /`, `GET /{id}`, `GET /teacher/{teacherId}`, `GET /classroom/{classroomId}`, `GET /subject/{subjectId}`, `DELETE /{id}` |
-
-### Notas e presença
-
-| Base | Rotas disponíveis |
-|---|---|
-| `/grades` | `POST /`, `GET /`, `GET /{id}`, `GET /enrollment/{enrollmentId}`, `GET /assignment/{assignmentId}`, `GET /enrollment/{enrollmentId}/assignment/{assignmentId}`, `PUT /{id}`, `DELETE /{id}` |
-| `/attendances` | `POST /`, `GET /`, `GET /{id}`, `GET /enrollment/{enrollmentId}`, `GET /assignment/{assignmentId}`, `GET /enrollment/{enrollmentId}/assignment/{assignmentId}`, `GET /enrollment/{enrollmentId}/count`, `GET /enrollment/{enrollmentId}/assignment/{assignmentId}/count`, `PUT /{id}`, `DELETE /{id}` |
-
-Para os detalhes exatos dos parâmetros, DTOs e status, consulte os controllers em `back/src/main/java/school_project/example/back/Controller/` e os DTOs correspondentes.
-
-## Exemplos de payload
-
-Login:
-
-```json
-{
-  "email": "ana.aluna@example.test",
-  "password": "senha-fornecida-no-ambiente"
-}
-```
-
-Criação de turma:
-
-```json
-{
-  "name": "7A",
-  "schoolGradeId": 7,
-  "academicYear": 2026
-}
-```
-
-Lançamento de nota:
-
-```json
-{
-  "enrollmentId": 1,
-  "teachingAssignmentId": 2,
-  "periodId": 1,
-  "value": 8.5,
-  "recoveryValue": null
-}
-```
-
-Esses IDs são ilustrativos. Consulte o banco local e as validações dos DTOs antes de usar exemplos em uma integração real.
+Veja [[Guia do Frontend]], [[Como funciona o projeto]] e [[Diagrama do Banco]] para o fluxo completo.

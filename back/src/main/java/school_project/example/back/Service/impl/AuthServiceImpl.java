@@ -17,6 +17,9 @@ import school_project.example.back.Security.CustomUserDetailsService;
 import school_project.example.back.Security.JwtService;
 import school_project.example.back.Service.AuthService;
 
+/**
+ * Implementa os casos de uso de autenticação, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {

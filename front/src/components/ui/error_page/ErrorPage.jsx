@@ -1,3 +1,4 @@
+// Compõe a página de erro e seleciona a mensagem adequada ao código HTTP recebido.
 import { useNavigate } from "react-router-dom";
 
 import MessageDisplay from "./MessageDisplay";

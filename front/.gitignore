@@ -1,3 +1,4 @@
+# Arquivos locais e gerados do frontend que não devem ser versionados.
 # Logs
 logs
 *.log

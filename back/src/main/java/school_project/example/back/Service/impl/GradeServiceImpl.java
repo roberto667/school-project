@@ -22,6 +22,9 @@ import school_project.example.back.Repository.GradeRepository;
 import school_project.example.back.Repository.TeachingAssignmentRepository;
 import school_project.example.back.Service.GradeService;
 
+/**
+ * Implementa os casos de uso de nota, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class GradeServiceImpl implements GradeService {

@@ -1,0 +1,72 @@
+
+services:
+
+  # =================================
+  # POSTGRESQL
+  # =================================
+  db:
+    image: postgres:17
+    container_name: school-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: school
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the project .env file}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d school"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # =================================
+  # SPRING BOOT
+  # =================================
+  backend:
+    build:
+      context: ./back
+      dockerfile: Dockerfile
+
+    container_name: school-backend
+    restart: unless-stopped
+
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/school
+      DB_USERNAME: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the project .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the project .env file}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # =================================
+  # REACT + NGINX
+  # =================================
+  frontend:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+
+    container_name: school-frontend
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:80:80"
+
+    depends_on:
+      - backend
+
+# =================================
+# VOLUME PERSISTENTE
+# =================================
+volumes:
+  postgres_data:

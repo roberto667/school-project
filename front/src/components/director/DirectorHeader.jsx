@@ -1,3 +1,4 @@
+// Exibe a saudação do diretor e o cabeçalho contextual das ações selecionadas.
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 

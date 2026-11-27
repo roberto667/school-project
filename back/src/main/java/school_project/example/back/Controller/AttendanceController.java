@@ -13,6 +13,9 @@ import school_project.example.back.DTO.school.Attendance.AttendanceResponseDTO;
 import school_project.example.back.Entity.enums.AttendanceStatus;
 import school_project.example.back.Service.AttendanceService;
 
+/**
+ * Expõe os endpoints HTTP de frequência e encaminha as operações à camada de serviço.
+ */
 @RestController
 @RequestMapping("/api/attendances")
 @RequiredArgsConstructor

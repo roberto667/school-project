@@ -1,43 +1,74 @@
-# Como funciona o processo do Spring no projeto
+# Como funciona o processo do Java Spring
 
-Esta nota descreve o caminho de uma requisição na API deste projeto. O guia completo de execução, segurança e rotas está em [[Guia do Backend]].
+Este guia acompanha uma requisição de ponta a ponta e apresenta uma sequência de desenvolvimento para um recurso novo. Para comandos e regras específicas do sistema escolar, veja [[Guia do Backend]] e [[Comandos Java Spring]].
 
-## Inicialização
+## 1. Inicialização da aplicação
 
-1. `BackApplication` inicia a aplicação Spring Boot.
-2. Spring lê propriedades e variáveis de ambiente.
-3. Configura conexão JPA, serviços, repositórios e filtros de segurança.
-4. A aplicação escuta requisições HTTP.
+1. A classe `BackApplication` é o ponto inicial (método `main`).
+2. Spring Boot lê `application.properties` e variáveis de ambiente.
+3. Cria o pool de conexões PostgreSQL, configura JPA, registra repositories/services/controllers e carrega o filtro de segurança.
+4. Tomcat embutido começa a escutar HTTP (8080 no desenvolvimento).
 
-Na execução normal, datasource e segredo JWT vêm de variáveis de ambiente. O perfil `test` usa H2 em memória.
+Em testes, o perfil `test` troca PostgreSQL por H2 em memória. Em Docker, Compose fornece as variáveis por ambiente; não é necessário guardar credenciais dentro do JAR.
 
-## Caminho de uma requisição
-
-1. Uma rota de `Controller` recebe a requisição.
-2. `SecurityConfig` determina se a rota é pública ou qual papel é necessário. Para rotas protegidas, o filtro JWT valida o bearer token.
-3. O Spring desserializa JSON em um DTO. `@Valid` aplica validações declaradas no DTO.
-4. O controller chama um `Service`, que executa a regra de negócio e pode consultar ou salvar usando um `Repository`.
-5. `Mapper` transforma a entidade em DTO de resposta.
-6. O controller devolve o status HTTP e o corpo.
-7. Exceções de domínio são convertidas em respostas pelo `GlobalExceptionHandler`.
+## 2. Uma chamada percorre as camadas
 
 ```text
-Cliente → Security/JWT → Controller → DTO → Service → Repository → Banco
-                                             ↓
-Cliente ← HTTP/JSON ← Controller ← Response DTO ← Mapper ← Entity
+Navegador → JWT/Security → Controller → DTO + @Valid → Service
+                                                        ↓
+Navegador ← JSON + HTTP ← Controller ← DTO ← Mapper ← Entity ← Repository → DB
 ```
 
-## Onde alterar
+1. **Cliente:** envia método HTTP, rota, headers e, às vezes, JSON.
+2. **Security:** libera login/OPTIONS ou valida bearer JWT e papel.
+3. **Controller:** extrai path/query/body e define status HTTP.
+4. **DTO/Validation:** converte o body e verifica regras declarativas como obrigatório e intervalo.
+5. **Service:** aplica regra de negócio e valida relações entre entidades.
+6. **Repository:** produz consulta SQL por Spring Data JPA.
+7. **Entity/DB:** representam o modelo persistido.
+8. **Mapper/Response DTO:** devolvem só campos permitidos em JSON.
+9. **Exception handler:** transforma falhas conhecidas em 400, 403, 404 ou 409 conforme a situação.
 
-| Necessidade | Diretório |
+## 3. Construir um recurso em etapas
+
+Use um vertical slice pequeno: entregue uma operação completa antes de construir todas as telas.
+
+1. **Especifique:** escreva quem usa o recurso, quais dados são aceitos e os cenários válidos/inválidos.
+2. **Modele:** faça Entity e relações JPA; confira tabela e constraints no diagrama.
+3. **Defina API:** escolha rota/método/status; crie request/response DTO.
+4. **Valide:** aplique Jakarta Validation no DTO e validações de domínio no Service.
+5. **Persista:** crie métodos necessários no Repository.
+6. **Converta:** implemente Mapper para request→Entity e Entity→Response DTO.
+7. **Implemente Service:** método transacional, verificações de ownership, duplicidade e registros relacionados.
+8. **Exponha Controller:** mantenha controller pequeno; valide com `@Valid`, delegue lógica ao service.
+9. **Proteja:** atualize `SecurityConfig`; teste usuário não autenticado, papel errado e ID de outro usuário.
+10. **Teste e integre:** use testes backend, depois conecte serviço e tela React; valide no browser.
+11. **Documente:** atualize endpoint, matriz de papel e relações em [[Guia do Backend]], [[Guia do Frontend]] e [[Diagrama do Banco]].
+
+## 4. Exemplo conceitual: criar uma nota
+
+O fluxo do projeto para `POST /api/grades` é:
+
+- Controller recebe `GradeRequestDTO` com matrícula, atribuição, período e valores.
+- `@Valid` verifica nota entre 0 e 10.
+- `GradeService` carrega Enrollment, TeachingAssignment e AcademicPeriod.
+- Service confirma que a turma da matrícula corresponde à turma da atribuição e evita duplicidade do mesmo aluno/disciplina/período.
+- Mapper constrói a entidade Grade; Repository salva.
+- Resposta contém `GradeResponseDTO`, nunca a senha ou a entidade User inteira.
+
+Uma validação no browser melhora a experiência, mas o backend deve repetir toda validação que protege integridade ou acesso.
+
+## 5. Onde trabalhar
+
+| Mudança | Diretório |
 |---|---|
-| Nova rota ou status HTTP | `Controller/` |
-| Formato JSON de entrada/saída | `DTO/` |
-| Regra de negócio | `Service/` e `Service/impl/` |
-| Consulta/persistência | `Repository/` |
-| Tabela e relações | `Entity/` |
+| Rota/método/status | `Controller/` |
+| JSON/validação de formato | `DTO/` |
+| Regras | `Service/` e `Service/impl/` |
+| Queries | `Repository/` |
+| Modelo relacional | `Entity/` |
 | Conversão de dados | `Mapper/` |
-| Permissões e token | `Security/` |
-| Resposta de erro | `Exception/` |
+| Papéis, JWT, CORS | `Security/` |
+| Erros HTTP | `Exception/` |
 
-Ao alterar um contrato, atualize também [[Guia do Backend]] e as telas/serviços do frontend que o consomem.
+Ao mudar contrato ou regra, atualize testes e documentos; o frontend não deve depender de detalhes internos de uma Entity.

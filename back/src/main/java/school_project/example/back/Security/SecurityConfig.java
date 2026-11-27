@@ -139,9 +139,18 @@ public class SecurityConfig {
 
                                                 .requestMatchers(
                                                                 HttpMethod.GET,
+                                                                "/api/students/me")
+                                                .hasRole("STUDENT")
+
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/students/me/**")
+                                                .hasRole("STUDENT")
+
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
                                                                 "/api/students/**")
                                                 .hasAnyRole(
-                                                                "STUDENT",
                                                                 "TEACHER",
                                                                 "DIRECTOR")
 
@@ -221,7 +230,6 @@ public class SecurityConfig {
                                                                 HttpMethod.GET,
                                                                 "/api/enrollments/**")
                                                 .hasAnyRole(
-                                                                "STUDENT",
                                                                 "TEACHER",
                                                                 "DIRECTOR")
 
@@ -269,7 +277,6 @@ public class SecurityConfig {
                                                                 HttpMethod.GET,
                                                                 "/api/grades/**")
                                                 .hasAnyRole(
-                                                                "STUDENT",
                                                                 "TEACHER",
                                                                 "DIRECTOR")
 
@@ -285,7 +292,6 @@ public class SecurityConfig {
                                                                 HttpMethod.GET,
                                                                 "/api/attendances/**")
                                                 .hasAnyRole(
-                                                                "STUDENT",
                                                                 "TEACHER",
                                                                 "DIRECTOR")
 

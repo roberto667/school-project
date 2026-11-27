@@ -1,6 +1,6 @@
+// Mantém o formulário e a validação de dados usados para cadastrar alunos.
 import { useState } from "react";
-import { authFetch } from "../../../../Services/api";
-
+import { createStudent } from "../../../../Services/studentService";
 import {
   formStyle,
   inputStyle,
@@ -32,24 +32,13 @@ export default function CreateStudentForm({ onDone }) {
     setLoading(true);
 
     try {
-      const response = await authFetch("/students", {
-        method: "POST",
-        body: JSON.stringify({
-          matricula: form.matricula,
-          user: {
-            firstName: form.firstName,
-            lastName: form.lastName,
-            email: form.email,
-            password: form.password,
-          },
-        }),
+      await createStudent({
+        matricula: form.matricula,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        password: form.password,
       });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => null);
-
-        throw new Error(err?.message || "Erro ao criar aluno");
-      }
 
       setForm({
         matricula: "",

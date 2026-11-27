@@ -21,6 +21,9 @@ import school_project.example.back.Repository.EnrollmentRepository;
 import school_project.example.back.Repository.TeachingAssignmentRepository;
 import school_project.example.back.Service.AttendanceService;
 
+/**
+ * Implementa os casos de uso de frequência, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class AttendanceServiceImpl implements AttendanceService {

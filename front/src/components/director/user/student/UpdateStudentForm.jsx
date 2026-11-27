@@ -1,6 +1,9 @@
+// Busca um aluno pela matrícula, preenche o formulário e envia as alterações.
 import { useState } from "react";
-import { authFetch } from "../../../../Services/api";
-
+import {
+  getStudentByMatricula,
+  updateStudentByMatricula,
+} from "../../../../Services/studentService";
 import {
   formStyle,
   inputStyle,
@@ -28,17 +31,45 @@ export default function UpdateStudentForm({ onDone }) {
     onDone("");
 
     try {
-      const response = await authFetch(
-        `/students/matricula/${encodeURIComponent(matricula)}`,
-      );
+      const aluno = await getStudentByMatricula(matricula);
 
-      if (!response.ok) {
-        const err = await response.json().catch(() => null);
+      setForm({
+        matricula: aluno.matricula,
+        firstName: aluno.user.firstName,
+        lastName: aluno.user.lastName,
+        email: aluno.user.email,
+        password: "",
+      });
 
-        throw new Error(err?.message || "Aluno não encontrado");
-      }
+      onDone("");
+    } catch (err) {
+      setForm(null);
+      onDone(err.message);
+    } finally {
+      setLoadingBusca(false);
+    }
+  }
+  function handleChange(e) {
+    setForm((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  }
 
-      const aluno = await response.json();
+  async function buscarAluno() {
+    const matricula = matriculaBusca.trim();
+
+    if (!matricula) {
+      onDone("Informe a matrícula do aluno.");
+      return;
+    }
+
+    setLoadingBusca(true);
+    setForm(null);
+    onDone("");
+
+    try {
+      const aluno = await getStudentByMatricula(matricula);
 
       setForm({
         matricula: aluno.matricula,
@@ -57,13 +88,6 @@ export default function UpdateStudentForm({ onDone }) {
     }
   }
 
-  function handleChange(e) {
-    setForm((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
 
@@ -73,32 +97,13 @@ export default function UpdateStudentForm({ onDone }) {
     onDone("");
 
     try {
-      const response = await authFetch(
-        `/students/matricula/${encodeURIComponent(matriculaBusca.trim())}`,
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            matricula: form.matricula,
-            user: {
-              firstName: form.firstName,
-              lastName: form.lastName,
-              email: form.email,
-
-              // Campo vazio mantém a senha atual,
-              // desde que o backend trate null assim.
-              password: form.password.trim() ? form.password : null,
-            },
-          }),
-        },
-      );
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => null);
-
-        throw new Error(err?.message || "Erro ao atualizar aluno");
-      }
-
-      const updated = await response.json();
+      const updated = await updateStudentByMatricula(matriculaBusca.trim(), {
+        matricula: form.matricula,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        password: form.password.trim() ? form.password : null,
+      });
 
       setMatriculaBusca(updated.matricula);
 

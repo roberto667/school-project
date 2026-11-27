@@ -12,6 +12,9 @@ import school_project.example.back.DTO.school.Grade.GradeRequestDTO;
 import school_project.example.back.DTO.school.Grade.GradeResponseDTO;
 import school_project.example.back.Service.GradeService;
 
+/**
+ * Expõe os endpoints HTTP de nota e encaminha as operações à camada de serviço.
+ */
 @RestController
 @RequestMapping("/api/grades")
 @RequiredArgsConstructor

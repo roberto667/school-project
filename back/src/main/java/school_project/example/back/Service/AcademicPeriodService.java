@@ -2,9 +2,15 @@ package school_project.example.back.Service;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import school_project.example.back.DTO.school.AcademicPeriod.AcademicPeriodRequestDTO;
 import school_project.example.back.DTO.school.AcademicPeriod.AcademicPeriodResponseDTO;
 
+/**
+ * Define o contrato das operações de período acadêmico, mantendo as regras de negócio independentes dos endpoints HTTP.
+ */
 public interface AcademicPeriodService {
 
     AcademicPeriodResponseDTO createPeriod(
@@ -15,7 +21,11 @@ public interface AcademicPeriodService {
     AcademicPeriodResponseDTO getPeriodByNumber(
             Integer number);
 
-    List<AcademicPeriodResponseDTO> getAllPeriods();
+    Page<AcademicPeriodResponseDTO> getAllPeriods(Pageable pageable);
+
+    Page<AcademicPeriodResponseDTO> searchPeriods(String search, Pageable pageable);
+
+    List<AcademicPeriodResponseDTO> getAllPeriodsList();
 
     AcademicPeriodResponseDTO updatePeriod(
             Long periodId,

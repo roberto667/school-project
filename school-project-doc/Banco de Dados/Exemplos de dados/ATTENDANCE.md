@@ -14,6 +14,6 @@ Valores válidos de `status`: `PRESENT`, `ABSENT` e `JUSTIFIED`. A data é `Loca
 
 O recurso usa o prefixo `/api/attendances`. Há operações para criar, listar, buscar por ID, matrícula e atribuição, contar registros, atualizar e excluir. O DTO de escrita requer `enrollmentId`, `teachingAssignmentId`, `date` e `status`.
 
-Pelas regras de `SecurityConfig`, GET pode ser acessado por aluno, professor e diretor; operações de escrita são restritas a professor.
+As rotas gerais de leitura ficam disponíveis a professor/diretor. O aluno consulta apenas seus próprios registros por `GET /api/students/me/enrollments/{enrollmentId}/attendances`; o backend valida a matrícula contra a sessão. Operações de escrita são restritas a professor.
 
-As telas atuais de aluno e professor ainda não consomem essas rotas. Consulte [[Guia do Backend]] e [[Guia do Frontend]].
+A área do professor registra e atualiza chamada; a área do aluno exibe seus registros e resumo de frequência. Consulte [[Guia do Backend]] e [[Guia do Frontend]].

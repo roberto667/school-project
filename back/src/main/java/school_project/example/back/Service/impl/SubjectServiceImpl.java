@@ -2,6 +2,8 @@ package school_project.example.back.Service.impl;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +17,9 @@ import school_project.example.back.Mapper.SubjectMapper;
 import school_project.example.back.Repository.SubjectRepository;
 import school_project.example.back.Service.SubjectService;
 
+/**
+ * Implementa os casos de uso de matéria, aplicando validações de negócio e coordenando as operações de persistência.
+ */
 @Service
 @RequiredArgsConstructor
 public class SubjectServiceImpl implements SubjectService {
@@ -56,7 +61,27 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SubjectResponseDTO> getAllSubjects() {
+    public Page<SubjectResponseDTO> getAllSubjects(Pageable pageable) {
+
+        return subjectRepository
+                .findAll(pageable)
+                .map(SubjectMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<SubjectResponseDTO> searchSubjects(String search, Pageable pageable) {
+
+        String term = search == null ? "" : search.trim();
+
+        return subjectRepository
+                .findByNomeContainingIgnoreCase(term, pageable)
+                .map(SubjectMapper::mapToResponseDTO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SubjectResponseDTO> getAllSubjectsList() {
 
         return subjectRepository.findAll()
                 .stream()

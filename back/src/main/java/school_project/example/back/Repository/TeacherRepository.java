@@ -1,8 +1,9 @@
 package school_project.example.back.Repository;
 
-import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import school_project.example.back.Entity.Teacher;
@@ -14,7 +15,11 @@ import school_project.example.back.Entity.Teacher;
 public interface TeacherRepository extends JpaRepository<Teacher, Long> {
 
     Optional<Teacher> findByMatricula(String matricula);
-    List<Teacher> findByUserActiveTrue();
+
+    Page<Teacher> findByUserActiveTrue(Pageable pageable);
+
+    Page<Teacher> findByUserActiveTrueAndUserFirstNameContainingIgnoreCaseOrUserLastNameContainingIgnoreCaseOrMatriculaContainingIgnoreCase(
+            String firstName, String lastName, String matricula, Pageable pageable);
 
     boolean existsByMatricula(String matricula);
 

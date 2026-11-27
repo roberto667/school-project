@@ -1,3 +1,4 @@
+// Localiza uma matéria pelo nome e solicita confirmação antes de excluí-la.
 import { useState } from "react";
 
 import {

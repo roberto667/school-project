@@ -1,6 +1,13 @@
+// Ativa ou desativa alunos e professores por matrícula, preservando o cadastro.
 import { useState } from "react";
-import { authFetch } from "../../../Services/api";
-
+import {
+  deactivateStudentByMatricula,
+  activateStudent,
+} from "../../../Services/studentService";
+import {
+  deactivateTeacherByMatricula,
+  activateTeacher,
+} from "../../../Services/teacherService";
 import { formStyle, inputStyle, labelStyle } from "../formStyle";
 
 export default function DeleteForm({ label, endpoint, onDone }) {
@@ -19,7 +26,8 @@ export default function DeleteForm({ label, endpoint, onDone }) {
     }
 
     const confirmed = window.confirm(
-      `Deseja realmente desativar ${label.toLowerCase()} de matrícula ${matriculaLimpa}?`,
+      `Deseja realmente desativar ${label.toLowerCase()} de matrícula
+${matriculaLimpa}?`,
     );
 
     if (!confirmed) return;
@@ -29,15 +37,13 @@ export default function DeleteForm({ label, endpoint, onDone }) {
     onDone?.("");
 
     try {
-      const response = await authFetch(endpoint(matriculaLimpa), {
-        method: "PATCH",
-      });
+      // Decide qual service usar baseado no label
+      const isStudent = label.toLowerCase().includes("aluno");
+      const deactivateFn = isStudent
+        ? deactivateStudentByMatricula
+        : deactivateTeacherByMatricula;
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-
-        throw new Error(data?.message || "Erro ao desativar.");
-      }
+      await deactivateFn(matriculaLimpa);
 
       setMatricula("");
       onDone?.("Conta desativada com sucesso.");

@@ -8,11 +8,15 @@ import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+/**
+ * Converte exceções da aplicação em respostas HTTP consistentes, sem expor detalhes internos desnecessários.
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -66,6 +70,19 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.UNAUTHORIZED,
                 ex.getMessage());
+    }
+
+    // ==============================
+    // 403 - Acesso negado
+    // ==============================
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(
+            AccessDeniedException ex) {
+
+        return buildResponse(
+                HttpStatus.FORBIDDEN,
+                "Você não tem permissão para consultar este recurso.");
     }
 
     // ==============================
